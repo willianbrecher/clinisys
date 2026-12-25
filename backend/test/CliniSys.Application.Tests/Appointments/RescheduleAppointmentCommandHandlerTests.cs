@@ -78,6 +78,7 @@ public class RescheduleAppointmentCommandHandlerTests
 
     [TestCase(7, 59, 30)]
     [TestCase(17, 31, 30)]
+    [TestCase(17, 0, 480)]
     public async Task Handle_OutsideOpenHours_ThrowsConflictWithoutSaving(int hour, int minute, int duration) =>
         await ShouldConflict(
             Command(Monday.AddHours(hour).AddMinutes(minute), duration), "*outside clinic open hours*");
