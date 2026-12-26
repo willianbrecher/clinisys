@@ -23,6 +23,7 @@ public class UpdateClinicSettingsCommandHandler : ICommandHandler<UpdateClinicSe
         s.CloseTime  = TimeOnly.Parse(request.CloseTime);
         s.OpenDays   = request.OpenDays;
         s.LogoBase64 = request.LogoBase64;
+        if (request.TimeZoneId is not null) s.TimeZoneId = request.TimeZoneId;
         _repo.Update(s);
         await _repo.SaveChangesAsync(cancellationToken);
         return Unit.Value;

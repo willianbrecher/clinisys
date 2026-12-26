@@ -56,6 +56,10 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             e.Property(a => a.CreatedAt).HasConversion(utcKind);
         });
 
-        builder.Entity<ClinicSettings>(e => e.HasKey(s => s.Id));
+        builder.Entity<ClinicSettings>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.Property(s => s.TimeZoneId).HasMaxLength(100).HasDefaultValue("America/Sao_Paulo");
+        });
     }
 }

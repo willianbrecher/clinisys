@@ -159,6 +159,13 @@ namespace CliniSys.Infrastructure.Persistence.Migrations
                     b.Property<TimeOnly>("OpenTime")
                         .HasColumnType("time without time zone");
 
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue("America/Sao_Paulo");
+
                     b.HasKey("Id");
 
                     b.ToTable("ClinicSettings");

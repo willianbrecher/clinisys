@@ -9,7 +9,9 @@ namespace CliniSys.Application.Queries.ClinicSettings.GetClinicSettings;
 /// <param name="CloseTime">Closing time in HH:mm.</param>
 /// <param name="OpenDays">Comma-separated weekday numbers (0=Sun…6=Sat).</param>
 /// <param name="LogoBase64">Base64 data URI or <see langword="null"/>.</param>
-public record ClinicSettingsModel(Guid Id, string OpenTime, string CloseTime, string OpenDays, string? LogoBase64);
+/// <param name="TimeZoneId">IANA time zone the clinic operates in.</param>
+public record ClinicSettingsModel(
+    Guid Id, string OpenTime, string CloseTime, string OpenDays, string? LogoBase64, string TimeZoneId);
 
 /// <summary>Handler for <see cref="GetClinicSettingsQuery"/>.</summary>
 public class GetClinicSettingsQueryHandler : IQueryHandler<GetClinicSettingsQuery, ClinicSettingsModel>
@@ -27,6 +29,6 @@ public class GetClinicSettingsQueryHandler : IQueryHandler<GetClinicSettingsQuer
     {
         var s = await _repo.GetSingletonAsync(cancellationToken);
         return new ClinicSettingsModel(s.Id, s.OpenTime.ToString("HH:mm"),
-            s.CloseTime.ToString("HH:mm"), s.OpenDays, s.LogoBase64);
+            s.CloseTime.ToString("HH:mm"), s.OpenDays, s.LogoBase64, s.TimeZoneId);
     }
 }

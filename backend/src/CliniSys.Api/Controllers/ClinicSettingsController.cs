@@ -31,7 +31,8 @@ public class ClinicSettingsController : ControllerBase
     public async Task<IActionResult> Update([FromBody] UpdateClinicSettingsRequest request, CancellationToken ct)
     {
         await _mediator.Send(new UpdateClinicSettingsCommand(
-            request.OpenTime, request.CloseTime, request.OpenDays, request.LogoBase64), ct);
+            request.OpenTime, request.CloseTime, request.OpenDays, request.LogoBase64,
+            request.TimeZoneId), ct);
         return NoContent();
     }
 }
