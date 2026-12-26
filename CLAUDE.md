@@ -46,6 +46,11 @@ into `main` once all its layer PRs have landed.
 Use `gh pr edit <N> --add-label feature --add-assignee willianbrecher` right after `gh pr create`
 if the label/assignee weren't set at creation time — don't leave a PR unlabeled or unassigned.
 
+## CI
+
+`.github/workflows/backend-tests.yml` builds the backend and runs `dotnet test` on every PR that
+touches `backend/**`, and on every push to `master`. Backend PRs must keep it green.
+
 ## Branch naming
 
 Every branch Claude creates must be `feature/<slug>` or `fix/<slug>` and reference an issue —
