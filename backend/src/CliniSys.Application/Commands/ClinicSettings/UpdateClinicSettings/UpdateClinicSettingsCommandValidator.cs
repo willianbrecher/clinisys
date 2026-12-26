@@ -13,6 +13,10 @@ public class UpdateClinicSettingsCommandValidator : AbstractValidator<UpdateClin
         RuleFor(x => x.OpenDays).NotEmpty().Matches(@"^[0-6](,[0-6])*$").WithMessage("OpenDays must be comma-separated 0–6.");
         RuleFor(x => x.LogoBase64).Must(IsValidImage).When(x => x.LogoBase64 is not null)
             .WithMessage("LogoBase64 must be a valid base64 image data URI (max 512 KB).");
+        RuleFor(x => x.TimeZoneId)
+            .Must(id => TimeZoneInfo.TryFindSystemTimeZoneById(id!, out var zone) && zone.HasIanaId)
+            .When(x => x.TimeZoneId is not null)
+            .WithMessage("TimeZoneId must be a valid IANA time zone.");
     }
 
     private static bool IsValidImage(string? v)
