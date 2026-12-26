@@ -153,6 +153,7 @@ Spec: \`docs/superpowers/specs/2026-08-29-backend-unit-tests-nunit.md\`" \
 ### Task 3: CI workflow + root docs (#60)
 
 **Branch:** `feature/60-backend-tests-ci` → PR `Refs #60`. Merge after Task 1.
+Shipped as PR [#65](https://github.com/willianbrecher/clinisys/pull/65).
 
 **Files:**
 - Add: `.github/workflows/backend-tests.yml`
@@ -169,7 +170,7 @@ scoped to `backend/**` and the workflow file; restore / build Release / `dotnet 
 Note under a suitable heading that backend changes now run `dotnet test` in CI (workflow
 `backend-tests.yml`) and PRs must keep it green.
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Push the branch, open the PR, confirm the `backend-tests` check runs and passes against Task 1's
 merged tests. (If Task 2 hasn't merged yet, that's fine — the check covers whatever is on the
@@ -190,4 +191,4 @@ Spec: \`docs/superpowers/specs/2026-08-29-backend-unit-tests-nunit.md\`" \
   --label enhancement --assignee willianbrecher
 ```
 
-- [ ] **Step 5:** Close #60 once Tasks 1–3 have all merged.
+- [x] **Step 5:** Close #60 once Tasks 1–3 have all merged.
