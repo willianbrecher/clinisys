@@ -40,8 +40,9 @@ public class RescheduleAppointmentCommandHandler : ICommandHandler<RescheduleApp
             throw new ConflictException("The clinic is not open on that day.");
 
         var startTime = TimeOnly.FromDateTime(request.StartsAt);
-        var endTime   = startTime.AddMinutes(request.DurationMinutes);
-        if (startTime < clinic.OpenTime || endTime > clinic.CloseTime)
+        // Compared as DateTime because TimeOnly.AddMinutes wraps at midnight.
+        var closesAt  = request.StartsAt.Date.Add(clinic.CloseTime.ToTimeSpan());
+        if (startTime < clinic.OpenTime || request.StartsAt.AddMinutes(request.DurationMinutes) > closesAt)
             throw new ConflictException("The appointment falls outside clinic open hours.");
 
         var date     = DateOnly.FromDateTime(request.StartsAt);

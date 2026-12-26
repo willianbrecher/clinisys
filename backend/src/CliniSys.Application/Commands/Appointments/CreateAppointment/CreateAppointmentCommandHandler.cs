@@ -52,8 +52,9 @@ public class CreateAppointmentCommandHandler : ICommandHandler<CreateAppointment
             throw new ConflictException("The clinic is not open on that day.");
 
         var startTime = TimeOnly.FromDateTime(startsAt);
-        var endTime   = startTime.AddMinutes(durationMinutes);
-        if (startTime < clinic.OpenTime || endTime > clinic.CloseTime)
+        // Compared as DateTime because TimeOnly.AddMinutes wraps at midnight.
+        var closesAt  = startsAt.Date.Add(clinic.CloseTime.ToTimeSpan());
+        if (startTime < clinic.OpenTime || startsAt.AddMinutes(durationMinutes) > closesAt)
             throw new ConflictException("The appointment falls outside clinic open hours.");
     }
 

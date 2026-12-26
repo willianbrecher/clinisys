@@ -71,6 +71,7 @@ public class CreateAppointmentCommandHandlerTests
     [TestCase(7, 59, 30)]
     [TestCase(17, 31, 30)]
     [TestCase(18, 0, 30)]
+    [TestCase(17, 0, 480)]
     public async Task Handle_OutsideOpenHours_ThrowsConflictWithoutSaving(int hour, int minute, int duration)
     {
         var startsAt = Monday.AddHours(hour).AddMinutes(minute);
