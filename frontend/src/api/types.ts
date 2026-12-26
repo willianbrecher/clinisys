@@ -69,4 +69,5 @@ export interface ClinicSettingsModel {
   closeTime: string;
   openDays: string;
   logoBase64?: string;
+  timeZoneId: string;
 }

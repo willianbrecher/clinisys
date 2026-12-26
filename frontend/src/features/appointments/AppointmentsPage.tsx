@@ -17,6 +17,7 @@ import { getClinicSettings } from "@/api/clinicSettings";
 import { deriveOpenDays, isWithinOpenHours } from "./clinicHours";
 import type { AppointmentModel, ClinicSettingsModel } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
+import { toLocalDateString } from "@/lib/date";
 
 type Tab = "list" | "calendar";
 
@@ -107,9 +108,7 @@ export function AppointmentsPage() {
   const slotMinTime = settings ? settings.openTime : "08:00:00";
   const slotMaxTime = settings ? settings.closeTime : "18:00:00";
 
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const todayStr = toLocalDateString(new Date());
 
   const isPastClick = (date: Date, allDay: boolean) => {
     if (allDay) {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useTranslation } from "react-i18next";
@@ -27,6 +27,7 @@ export function SettingsPage() {
   const [openDays, setOpenDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [logoBase64, setLogoBase64] = useState<string | undefined>();
+  const [timeZoneId, setTimeZoneId] = useState<string | undefined>();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<SettingsFormData>({
@@ -40,8 +41,15 @@ export function SettingsPage() {
       setOpenDays(s.openDays.split(",").map(Number));
       setLogoPreview(s.logoBase64 ?? null);
       setLogoBase64(s.logoBase64 ?? undefined);
+      setTimeZoneId(s.timeZoneId);
     }).catch(() => {});
   }, [reset]);
+
+  // Browsers may leave UTC, or a zone saved from another browser, out of the supported list.
+  const timeZones = useMemo(
+    () => [...new Set([...Intl.supportedValuesOf("timeZone"), "UTC", ...(timeZoneId ? [timeZoneId] : [])])].sort(),
+    [timeZoneId],
+  );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -67,6 +75,7 @@ export function SettingsPage() {
         closeTime: _data.closeTime,
         openDays: openDays.join(","),
         logoBase64: logoBase64 ?? null,
+        timeZoneId,
       });
       toast.success("Settings saved.");
     } catch {
@@ -111,6 +120,20 @@ export function SettingsPage() {
             <Input type="time" {...register("closeTime")} />
             {errors.closeTime && <p className="text-xs text-destructive">{errors.closeTime.message}</p>}
           </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="timeZoneId">{t("settings.timeZone")}</Label>
+          <select
+            id="timeZoneId"
+            className="border rounded px-3 py-2 text-sm bg-background"
+            value={timeZoneId ?? ""}
+            onChange={(e) => setTimeZoneId(e.target.value)}
+            disabled={!timeZoneId}
+          >
+            {!timeZoneId && <option value="" />}
+            {timeZones.map((z) => <option key={z} value={z}>{z}</option>)}
+          </select>
         </div>
 
         <div className="flex flex-col gap-2">
