@@ -68,4 +68,39 @@ public static class Builders
     public static HealthPlan HealthPlan(
         Guid? id = null, string name = "Plano Saúde", string? notes = null, bool isActive = true) =>
         new() { Id = id ?? Guid.NewGuid(), Name = name, Notes = notes, IsActive = isActive };
+
+    public static Patient Patient(
+        Guid? id = null, string fullName = "Ana Lima", HealthPlan? healthPlan = null,
+        string? healthPlanNumber = null) =>
+        new()
+        {
+            Id = id ?? Guid.NewGuid(),
+            FullName = fullName,
+            DateOfBirth = new DateOnly(1990, 1, 1),
+            Phone = "+55 11 90000-0000",
+            Email = "ana@example.com",
+            Notes = "Allergic to penicillin",
+            HealthPlanId = healthPlan?.Id,
+            HealthPlan = healthPlan,
+            HealthPlanNumber = healthPlanNumber,
+        };
+
+    public static ApplicationUser User(
+        Guid? id = null, string fullName = "Dr. Bruno Reis", string email = "bruno@example.com",
+        ThemePreference theme = ThemePreference.System, string language = "en-US") =>
+        new()
+        {
+            Id = id ?? Guid.NewGuid(),
+            FullName = fullName,
+            Email = email,
+            ThemePreference = theme,
+            LanguagePreference = language,
+        };
+
+    public static Doctor Doctor(
+        Guid? id = null, ApplicationUser? user = null, string specialty = "Cardiology")
+    {
+        user ??= User();
+        return new() { Id = id ?? Guid.NewGuid(), UserId = user.Id, User = user, Specialty = specialty };
+    }
 }

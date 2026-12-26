@@ -1,0 +1,120 @@
+using CliniSys.Application.Commands.Appointments.RescheduleAppointment;
+using CliniSys.Application.Common.Exceptions;
+using CliniSys.Application.Common.Interfaces.Repositories;
+using CliniSys.Application.Tests.TestSupport;
+using CliniSys.Domain.Entities;
+using CliniSys.Domain.Enums;
+using FluentAssertions;
+using NSubstitute;
+
+namespace CliniSys.Application.Tests.Appointments;
+
+[TestFixture]
+public class RescheduleAppointmentCommandHandlerTests
+{
+    private static readonly DateTime Monday = Builders.FutureStart.Date;
+
+    private IAppointmentRepository _appointments = null!;
+    private Appointment _appointment = null!;
+    private RescheduleAppointmentCommandHandler _sut = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _appointments = Substitute.For<IAppointmentRepository>();
+        _appointment = Builders.Appointment();
+        _appointments.GetByIdAsync(_appointment.Id, Arg.Any<CancellationToken>()).Returns(_appointment);
+        GivenExisting(_appointment);
+        var settings = Substitute.For<IClinicSettingsRepository>();
+        settings.GetSingletonAsync(Arg.Any<CancellationToken>()).Returns(Builders.ClinicSettings());
+        _sut = new RescheduleAppointmentCommandHandler(_appointments, settings);
+    }
+
+    [Test]
+    public async Task Handle_WithFreeSlot_MovesAppointmentAndSaves()
+    {
+        var newStart = Builders.FutureStart.AddDays(1);
+
+        await _sut.Handle(Command(newStart, 45), CancellationToken.None);
+
+        _appointment.StartsAt.Should().Be(newStart);
+        _appointment.DurationMinutes.Should().Be(45);
+        await _appointments.Received(1).GetByDoctorAndDateAsync(
+            _appointment.DoctorId, DateOnly.FromDateTime(newStart), Arg.Any<CancellationToken>());
+        _appointments.Received(1).Update(_appointment);
+        await _appointments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_WhenOnlyOverlapIsItself_Saves()
+    {
+        await _sut.Handle(Command(Builders.FutureStart.AddMinutes(10)), CancellationToken.None);
+
+        await _appointments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_WhenOverlapIsCancelled_Saves()
+    {
+        GivenExisting(_appointment, Builders.Appointment(status: AppointmentStatus.Cancelled));
+
+        await _sut.Handle(Command(Builders.FutureStart), CancellationToken.None);
+
+        await _appointments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_WhenDoctorIsBusy_ThrowsConflictWithoutSaving()
+    {
+        var newStart = Builders.FutureStart.AddHours(2);
+        GivenExisting(_appointment, Builders.Appointment(startsAt: newStart));
+
+        await ShouldConflict(Command(newStart.AddMinutes(15)), "*already has an appointment*");
+    }
+
+    [Test]
+    public async Task Handle_OnClosedDay_ThrowsConflictWithoutSaving() =>
+        await ShouldConflict(Command(Builders.FutureStart.AddDays(-1)), "*not open on that day*");
+
+    [TestCase(7, 59, 30)]
+    [TestCase(17, 31, 30)]
+    public async Task Handle_OutsideOpenHours_ThrowsConflictWithoutSaving(int hour, int minute, int duration) =>
+        await ShouldConflict(
+            Command(Monday.AddHours(hour).AddMinutes(minute), duration), "*outside clinic open hours*");
+
+    [TestCase(AppointmentStatus.Completed)]
+    [TestCase(AppointmentStatus.Cancelled)]
+    public async Task Handle_WhenAppointmentIsClosed_ThrowsConflictWithoutSaving(AppointmentStatus status)
+    {
+        _appointment.Status = status;
+
+        await ShouldConflict(
+            Command(Builders.FutureStart.AddHours(1)), "*completed or cancelled*");
+    }
+
+    [Test]
+    public async Task Handle_WhenAppointmentIsMissing_ThrowsNotFound()
+    {
+        var act = () => _sut.Handle(Builders.RescheduleAppointmentCommand(), CancellationToken.None);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+        await _appointments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private RescheduleAppointmentCommand Command(DateTime startsAt, int durationMinutes = 30) =>
+        Builders.RescheduleAppointmentCommand(_appointment.Id, startsAt, durationMinutes);
+
+    private void GivenExisting(params Appointment[] existing) =>
+        _appointments.GetByDoctorAndDateAsync(
+                Arg.Any<Guid>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
+            .Returns(existing.ToList());
+
+    private async Task ShouldConflict(RescheduleAppointmentCommand command, string message)
+    {
+        var act = () => _sut.Handle(command, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ConflictException>().WithMessage(message);
+        _appointment.StartsAt.Should().Be(Builders.FutureStart);
+        await _appointments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+}
