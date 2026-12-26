@@ -98,10 +98,8 @@ default admin and is the reference implementation for adding new seeders — reg
 - Default seeded admin: `admin@clinisys.local` / `Admin@12345` (change after first login in any
   real deployment).
 - **Don't fetch a single record by reusing a paginated list query with a large `pageSize`.**
-  `DoctorsController.GetById` used to call `GetDoctorsQuery(1, 1000)` and filter client-side for
-  the matching ID — but the list handlers reject any `PageSize > 100`
-  (`if (request.PageSize > 100) throw new ValidationException(...)`), so that call failed
-  unconditionally, every time (fixed in `GetDoctorByIdQuery`/`GetDoctorByIdQueryHandler`, backed
-  by `IDoctorRepository.GetByIdWithUserAsync`). `PatientsController.GetById` has the identical bug
-  (`GetPatientsQuery(null, 1, 1000)` against the same cap in `GetPatientsQueryHandler`) and is
-  still unfixed — give it the same dedicated-query treatment before touching patient editing.
+  The list handlers reject any `PageSize > 100`, so `GetDoctorsQuery(1, 1000)` plus a client-side
+  filter failed every time; `DoctorsController.GetById` and `PatientsController.GetById` both had
+  this bug (#30). Use a dedicated by-id query backed by its own repository method, as in
+  `GetDoctorByIdQuery` (`IDoctorRepository.GetByIdWithUserAsync`) and `GetPatientByIdQuery`
+  (`IPatientRepository.GetByIdWithHealthPlanAsync`).
