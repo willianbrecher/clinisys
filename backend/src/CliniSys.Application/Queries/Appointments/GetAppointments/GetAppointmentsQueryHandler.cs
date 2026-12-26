@@ -12,7 +12,7 @@ namespace CliniSys.Application.Queries.Appointments.GetAppointments;
 /// <param name="PatientName">Patient full name.</param>
 /// <param name="DoctorId">Doctor identifier.</param>
 /// <param name="DoctorName">Doctor full name.</param>
-/// <param name="StartsAt">UTC start time.</param>
+/// <param name="StartsAt">Start time in the clinic's wall-clock time.</param>
 /// <param name="DurationMinutes">Duration in minutes.</param>
 /// <param name="Status">Current status.</param>
 /// <param name="Notes">Optional notes.</param>
@@ -48,7 +48,10 @@ public class GetAppointmentsQueryHandler : IQueryHandler<GetAppointmentsQuery, P
         var items = paged.Items.Select(a => new AppointmentModel(
             a.Id, a.PatientId, a.Patient.FullName,
             a.DoctorId, a.Doctor.User.FullName,
-            a.StartsAt, a.DurationMinutes, a.Status, a.Notes, a.CreatedAt)).ToList();
+            // Stored wall-clock times are tagged Utc for Npgsql; keeping the tag would serialize a "Z"
+            // and make browsers shift the time.
+            DateTime.SpecifyKind(a.StartsAt, DateTimeKind.Unspecified),
+            a.DurationMinutes, a.Status, a.Notes, a.CreatedAt)).ToList();
 
         return new PagedResult<AppointmentModel>(items, paged.Page, paged.PageSize, paged.TotalCount, paged.TotalPages);
     }
