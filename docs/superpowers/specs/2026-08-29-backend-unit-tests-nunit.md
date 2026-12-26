@@ -1,8 +1,9 @@
 # CliniSys — Backend Unit Tests (NUnit) Spec
 
 Date: 2026-08-29
-Status: In progress — PR [#61](https://github.com/willianbrecher/clinisys/pull/61) (scaffold, validators, pipeline) merged 2026-08-29; handler tests in
-PR [#63](https://github.com/willianbrecher/clinisys/pull/63); CI workflow in its own PR.
+Status: Shipped — PRs [#61](https://github.com/willianbrecher/clinisys/pull/61) (scaffold, validators, pipeline; merged 2026-08-29),
+[#63](https://github.com/willianbrecher/clinisys/pull/63) (handler tests) and
+[#65](https://github.com/willianbrecher/clinisys/pull/65) (CI workflow), both merged 2026-12-26.
 Issue: [#60](https://github.com/willianbrecher/clinisys/issues/60)
 
 ## 1. Goal
@@ -284,3 +285,9 @@ backend PR, PRs 1+2 can be merged into one — noted in the plan.
 - **No test for the Serilog/CORS/config plumbing** in `Program.cs` — composition-root wiring,
   not unit-testable logic.
 - **No backfill of the older specs' plans** — unrelated.
+
+## 6. Follow-up (post-merge)
+
+Writing the handler tests exposed a bug in the open-hours guardrail: an appointment running past
+midnight was accepted, because `TimeOnly.AddMinutes` wraps. Fixed separately in
+[#62](https://github.com/willianbrecher/clinisys/issues/62), PR [#64](https://github.com/willianbrecher/clinisys/pull/64).
