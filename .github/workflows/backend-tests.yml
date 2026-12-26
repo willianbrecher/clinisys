@@ -1,0 +1,27 @@
+name: backend-tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet restore backend/CliniSys.sln
+      - run: dotnet build backend/CliniSys.sln --no-restore --configuration Release
+      - run: >
+          dotnet test backend/CliniSys.sln --no-build --configuration Release
+          --verbosity normal --collect:"XPlat Code Coverage"

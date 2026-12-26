@@ -1,7 +1,8 @@
 # CliniSys — Backend Unit Tests (NUnit) Spec
 
 Date: 2026-08-29
-Status: Draft — pending review
+Status: In progress — PR [#61](https://github.com/willianbrecher/clinisys/pull/61) (scaffold, validators, pipeline) merged 2026-08-29; handler tests in
+PR [#63](https://github.com/willianbrecher/clinisys/pull/63); CI workflow in its own PR.
 Issue: [#60](https://github.com/willianbrecher/clinisys/issues/60)
 
 ## 1. Goal
@@ -172,7 +173,7 @@ One `[Test]` per rule branch, or `[TestCase]` rows for numeric bounds.
   appointment being moved (so it doesn't conflict with itself)
 - `GetPatientByIdQueryHandler` / `GetDoctorByIdQueryHandler`
   - found → mapped model (incl. `HealthPlanName` via the with-plan repo call for patients)
-  - missing → `NotFoundException` (regression guard for #30 — assert it calls the dedicated
+  - missing → returns `null`, which the controller maps to 404 (regression guard for #30 — assert it calls the dedicated
     `GetByIdWithHealthPlanAsync` / `GetByIdWithUserAsync`, never a paged list)
 - `GetPatientsQueryHandler` / `GetDoctorsQueryHandler` / `GetHealthPlansQueryHandler`
   - `PageSize > 100` → `ValidationException` (the cap CLAUDE.md calls out)
@@ -227,12 +228,16 @@ on:
       - 'backend/**'
       - '.github/workflows/backend-tests.yml'
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
       - run: dotnet restore backend/CliniSys.sln
