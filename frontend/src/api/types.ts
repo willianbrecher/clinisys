@@ -11,6 +11,9 @@ export type ThemePreference = "Light" | "Dark" | "System";
 export type AppointmentStatus =
   | "Scheduled" | "Confirmed" | "Completed" | "Cancelled" | "NoShow";
 
+export type ReminderStatus = "Sending" | "Retrying" | "Sent" | "Failed" | "Skipped";
+export type ReminderLanguage = "en-US" | "pt-BR" | "es-ES";
+
 export interface PatientModel {
   id: string;
   fullName: string;
@@ -22,6 +25,7 @@ export interface PatientModel {
   healthPlanId?: string;
   healthPlanName?: string;
   healthPlanNumber?: string;
+  receivesReminders: boolean;
 }
 
 export interface HealthPlanModel {
@@ -62,6 +66,9 @@ export interface AppointmentModel {
   appointmentTypeId?: string;
   appointmentTypeName?: string;
   appointmentTypeColor?: string;
+  reminderStatus?: ReminderStatus | null;
+  reminderReason?: string | null;
+  reminderUpdatedAt?: string | null;
 }
 
 export interface UserModel {
@@ -81,6 +88,12 @@ export interface ClinicSettingsModel {
   openDays: string;
   logoBase64?: string;
   timeZoneId: string;
+  name: string;
+  address: string;
+  phone: string;
+  remindersEnabled: boolean;
+  reminderHoursBefore: number;
+  reminderLanguage: ReminderLanguage;
 }
 
 export interface WorkingPeriodModel {

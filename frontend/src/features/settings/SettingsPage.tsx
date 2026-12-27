@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { getClinicSettings, updateClinicSettings } from "@/api/clinicSettings";
+import { getApiErrorMessage } from "@/lib/apiError";
 import { settingsSchema, type SettingsFormData } from "./settings.schema";
 
 const DAYS = [
@@ -28,21 +29,32 @@ export function SettingsPage() {
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [logoBase64, setLogoBase64] = useState<string | undefined>();
   const [timeZoneId, setTimeZoneId] = useState<string | undefined>();
+  const [remindersEnabled, setRemindersEnabled] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<SettingsFormData>({
     resolver: yupResolver(settingsSchema) as unknown as Resolver<SettingsFormData>,
-    defaultValues: { openTime: "08:00", closeTime: "18:00", openDays: "1,2,3,4,5" },
+    defaultValues: {
+      openTime: "08:00", closeTime: "18:00", openDays: "1,2,3,4,5",
+      name: "", address: "", phone: "", reminderHoursBefore: 24, reminderLanguage: "pt-BR",
+    },
   });
 
   useEffect(() => {
     getClinicSettings().then((s) => {
-      reset({ openTime: s.openTime, closeTime: s.closeTime, openDays: s.openDays });
+      reset({
+        openTime: s.openTime, closeTime: s.closeTime, openDays: s.openDays,
+        name: s.name, address: s.address, phone: s.phone,
+        reminderHoursBefore: s.reminderHoursBefore, reminderLanguage: s.reminderLanguage,
+      });
       setOpenDays(s.openDays.split(",").map(Number));
       setLogoPreview(s.logoBase64 ?? null);
       setLogoBase64(s.logoBase64 ?? undefined);
       setTimeZoneId(s.timeZoneId);
-    }).catch(() => {});
+      setRemindersEnabled(s.remindersEnabled);
+      setLoaded(true);
+    }).catch(() => toast.error("Failed to load settings."));
   }, [reset]);
 
   // Browsers may leave UTC, or a zone saved from another browser, out of the supported list.
@@ -76,10 +88,16 @@ export function SettingsPage() {
         openDays: openDays.join(","),
         logoBase64: logoBase64 ?? null,
         timeZoneId,
+        name: _data.name,
+        address: _data.address,
+        phone: _data.phone,
+        remindersEnabled,
+        reminderHoursBefore: _data.reminderHoursBefore,
+        reminderLanguage: _data.reminderLanguage,
       });
       toast.success("Settings saved.");
-    } catch {
-      toast.error("Failed to save settings.");
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to save settings."));
     }
   };
 
@@ -107,6 +125,19 @@ export function SettingsPage() {
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
             </div>
           </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="name">{t("settings.name")}</Label>
+          <Input id="name" maxLength={200} {...register("name")} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="address">{t("settings.address")}</Label>
+          <Input id="address" maxLength={300} {...register("address")} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="phone">{t("settings.phone")}</Label>
+          <Input id="phone" type="tel" maxLength={30} {...register("phone")} />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -152,7 +183,41 @@ export function SettingsPage() {
           </div>
         </div>
 
-        <Button type="submit" disabled={isSubmitting}>{t("common.save")}</Button>
+        <section className="space-y-4 border-t pt-5">
+          <h2 className="text-lg font-medium">{t("settings.reminders")}</h2>
+
+          <div className="flex items-start gap-2">
+            <Checkbox
+              id="remindersEnabled"
+              className="mt-0.5"
+              checked={remindersEnabled}
+              onCheckedChange={(checked) => setRemindersEnabled(checked === true)}
+              aria-describedby="remindersHint"
+            />
+            <div className="flex flex-col gap-1">
+              <label htmlFor="remindersEnabled" className="text-sm cursor-pointer">{t("settings.remindersEnabled")}</label>
+              <p id="remindersHint" className="text-xs text-muted-foreground">{t("settings.remindersHint")}</p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="reminderHoursBefore">{t("settings.reminderHoursBefore")}</Label>
+              <Input id="reminderHoursBefore" type="number" min={1} max={168} {...register("reminderHoursBefore")} />
+              {errors.reminderHoursBefore && <p className="text-xs text-destructive">{errors.reminderHoursBefore.message}</p>}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="reminderLanguage">{t("settings.reminderLanguage")}</Label>
+              <select id="reminderLanguage" className="border rounded px-3 py-2 text-sm bg-background" {...register("reminderLanguage")}>
+                <option value="en-US">{t("language.en-US")}</option>
+                <option value="pt-BR">{t("language.pt-BR")}</option>
+                <option value="es-ES">{t("language.es-ES")}</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <Button type="submit" disabled={isSubmitting || !loaded}>{t("common.save")}</Button>
       </form>
     </div>
   );

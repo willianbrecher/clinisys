@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,9 +24,11 @@ export function PatientFormContent() {
 
   const [healthPlans, setHealthPlans] = useState<HealthPlanModel[]>([]);
   const [optionsLoaded, setOptionsLoaded] = useState(false);
+  const [patientLoaded, setPatientLoaded] = useState(!isEdit);
 
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<PatientFormData>({
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<PatientFormData>({
     resolver: yupResolver(patientSchema) as unknown as Resolver<PatientFormData>,
+    defaultValues: { receivesReminders: true },
   });
 
   useEffect(() => {
@@ -36,11 +39,15 @@ export function PatientFormContent() {
   useEffect(() => {
     if (!optionsLoaded) return;
     if (id) {
-      getPatientById(id).then((p) => reset({
-        fullName: p.fullName, dateOfBirth: p.dateOfBirth,
-        phone: p.phone, email: p.email ?? "", notes: p.notes ?? "",
-        healthPlanId: p.healthPlanId ?? "", healthPlanNumber: p.healthPlanNumber ?? "",
-      })).catch(() => toast.error("Failed to load patient."));
+      getPatientById(id).then((p) => {
+        reset({
+          fullName: p.fullName, dateOfBirth: p.dateOfBirth,
+          phone: p.phone, email: p.email ?? "", notes: p.notes ?? "",
+          healthPlanId: p.healthPlanId ?? "", healthPlanNumber: p.healthPlanNumber ?? "",
+          receivesReminders: p.receivesReminders,
+        });
+        setPatientLoaded(true);
+      }).catch(() => toast.error("Failed to load patient."));
     }
   }, [optionsLoaded, id, reset]);
 
@@ -91,6 +98,15 @@ export function PatientFormContent() {
           {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
         </div>
 
+        <div className="flex items-center gap-2 sm:col-span-2">
+          <Checkbox
+            id="receivesReminders"
+            checked={watch("receivesReminders")}
+            onCheckedChange={(checked) => setValue("receivesReminders", checked === true)}
+          />
+          <label htmlFor="receivesReminders" className="text-sm cursor-pointer">{t("patients.receivesReminders")}</label>
+        </div>
+
         <div className="flex flex-col gap-1.5">
           <Label>{t("patients.healthPlan")}</Label>
           <select className="border rounded px-3 py-2 text-sm bg-background" {...register("healthPlanId")}>
@@ -112,7 +128,7 @@ export function PatientFormContent() {
         </div>
 
         <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || !patientLoaded}>
             {isSubmitting ? t("common.loading") : t("common.save")}
           </Button>
           <Button type="button" variant="outline" onClick={onClose}>

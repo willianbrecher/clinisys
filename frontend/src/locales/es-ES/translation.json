@@ -52,7 +52,8 @@
     "email": "Correo electrónico",
     "notes": "Notas",
     "healthPlan": "Plan de Salud",
-    "healthPlanNumber": "Número del Plan de Salud"
+    "healthPlanNumber": "Número del Plan de Salud",
+    "receivesReminders": "Recibe recordatorios de citas por correo electrónico"
   },
   "healthPlans": {
     "title": "Planes de Salud",
@@ -118,7 +119,17 @@
     "status_NoShow": "No se presentó",
     "type": "Tipo",
     "noType": "Sin tipo",
-    "allTypes": "Todos los tipos"
+    "allTypes": "Todos los tipos",
+    "reminder_sent": "Recordatorio enviado el {{date}}",
+    "reminder_sending": "Recordatorio en proceso de envío",
+    "reminder_notSent": "Recordatorio no enviado",
+    "reminder_BookedTooLate": "Recordatorio no enviado: la cita se programó o se cambió después del momento del envío",
+    "reminder_OptedOut": "Recordatorio no enviado: el paciente no quiere recibir recordatorios",
+    "reminder_NoEmail": "Recordatorio no enviado: el paciente no tenía correo electrónico",
+    "reminder_InactivePatient": "Recordatorio no enviado: el paciente estaba inactivo",
+    "reminder_MailServer": "Recordatorio no enviado: el servidor de correo no estaba disponible",
+    "reminder_Rejected": "Recordatorio no enviado: el servidor de correo rechazó la dirección del paciente o el mensaje",
+    "reminder_Interrupted": "El envío del recordatorio se interrumpió y es posible que el paciente no lo haya recibido"
   },
   "appointmentTypes": {
     "title": "Tipos de Cita",
@@ -178,7 +189,15 @@
     "day_3": "Miércoles",
     "day_4": "Jueves",
     "day_5": "Viernes",
-    "day_6": "Sábado"
+    "day_6": "Sábado",
+    "name": "Nombre de la Clínica",
+    "address": "Dirección",
+    "phone": "Teléfono",
+    "reminders": "Recordatorios de Citas",
+    "remindersEnabled": "Enviar un correo a los pacientes antes de sus citas",
+    "remindersHint": "Al activarlo, también reciben el recordatorio los pacientes cuyas citas ya están dentro del plazo de abajo.",
+    "reminderHoursBefore": "Horas antes de la cita",
+    "reminderLanguage": "Idioma de los recordatorios"
   },
   "account": {
     "title": "Mi Cuenta",

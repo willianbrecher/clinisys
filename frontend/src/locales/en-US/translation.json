@@ -52,7 +52,8 @@
     "email": "Email",
     "notes": "Notes",
     "healthPlan": "Health Plan",
-    "healthPlanNumber": "Health Plan Number"
+    "healthPlanNumber": "Health Plan Number",
+    "receivesReminders": "Receives appointment reminders by email"
   },
   "healthPlans": {
     "title": "Health Plans",
@@ -118,7 +119,17 @@
     "status_NoShow": "No Show",
     "type": "Type",
     "noType": "No type",
-    "allTypes": "All types"
+    "allTypes": "All types",
+    "reminder_sent": "Reminder sent on {{date}}",
+    "reminder_sending": "Reminder being sent",
+    "reminder_notSent": "Reminder not sent",
+    "reminder_BookedTooLate": "Reminder not sent: the appointment was booked or moved after the time to send it",
+    "reminder_OptedOut": "Reminder not sent: the patient doesn't want to receive reminders",
+    "reminder_NoEmail": "Reminder not sent: the patient had no email",
+    "reminder_InactivePatient": "Reminder not sent: the patient was inactive",
+    "reminder_MailServer": "Reminder not sent: the mail server was unavailable",
+    "reminder_Rejected": "Reminder not sent: the mail server refused the patient's address or the message",
+    "reminder_Interrupted": "The reminder was interrupted while being sent, so the patient may not have received it"
   },
   "appointmentTypes": {
     "title": "Appointment Types",
@@ -178,7 +189,15 @@
     "day_3": "Wednesday",
     "day_4": "Thursday",
     "day_5": "Friday",
-    "day_6": "Saturday"
+    "day_6": "Saturday",
+    "name": "Clinic Name",
+    "address": "Address",
+    "phone": "Phone",
+    "reminders": "Appointment Reminders",
+    "remindersEnabled": "Email patients before their appointments",
+    "remindersHint": "Turning this on also reminds patients whose appointments are already inside the period below.",
+    "reminderHoursBefore": "Hours before the appointment",
+    "reminderLanguage": "Language of the reminders"
   },
   "account": {
     "title": "My Account",

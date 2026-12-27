@@ -52,7 +52,8 @@
     "email": "E-mail",
     "notes": "Observações",
     "healthPlan": "Plano de Saúde",
-    "healthPlanNumber": "Número do Plano de Saúde"
+    "healthPlanNumber": "Número do Plano de Saúde",
+    "receivesReminders": "Recebe lembretes de consulta por e-mail"
   },
   "healthPlans": {
     "title": "Planos de Saúde",
@@ -118,7 +119,17 @@
     "status_NoShow": "Não Compareceu",
     "type": "Tipo",
     "noType": "Sem tipo",
-    "allTypes": "Todos os tipos"
+    "allTypes": "Todos os tipos",
+    "reminder_sent": "Lembrete enviado em {{date}}",
+    "reminder_sending": "Lembrete sendo enviado",
+    "reminder_notSent": "Lembrete não enviado",
+    "reminder_BookedTooLate": "Lembrete não enviado: a consulta foi marcada ou alterada depois do momento do envio",
+    "reminder_OptedOut": "Lembrete não enviado: o paciente não quer receber lembretes",
+    "reminder_NoEmail": "Lembrete não enviado: o paciente estava sem e-mail",
+    "reminder_InactivePatient": "Lembrete não enviado: o paciente estava inativo",
+    "reminder_MailServer": "Lembrete não enviado: o servidor de e-mail estava indisponível",
+    "reminder_Rejected": "Lembrete não enviado: o servidor de e-mail recusou o endereço do paciente ou a mensagem",
+    "reminder_Interrupted": "O envio do lembrete foi interrompido, e o paciente pode não ter recebido"
   },
   "appointmentTypes": {
     "title": "Tipos de Consulta",
@@ -178,7 +189,15 @@
     "day_3": "Quarta-feira",
     "day_4": "Quinta-feira",
     "day_5": "Sexta-feira",
-    "day_6": "Sábado"
+    "day_6": "Sábado",
+    "name": "Nome da Clínica",
+    "address": "Endereço",
+    "phone": "Telefone",
+    "reminders": "Lembretes de Consulta",
+    "remindersEnabled": "Enviar e-mail aos pacientes antes das consultas",
+    "remindersHint": "Ao ligar, os pacientes com consultas que já estão dentro do prazo abaixo também recebem o lembrete.",
+    "reminderHoursBefore": "Horas antes da consulta",
+    "reminderLanguage": "Idioma dos lembretes"
   },
   "account": {
     "title": "Minha Conta",

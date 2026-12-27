@@ -16,6 +16,7 @@ import { getDoctorAvailability } from "@/api/doctorAvailability";
 import { createAppointment, rescheduleAppointment, updateAppointmentStatus } from "@/api/appointments";
 import { PatientSearch } from "./PatientSearch";
 import { buildAppointmentSchema, statusSchema, type AppointmentFormData, type StatusFormData } from "./appointment.schema";
+import { ReminderResult } from "./ReminderResult";
 import { findAvailabilityProblem, periodsOn } from "./doctorAvailability";
 import type {
   AppointmentModel, DoctorModel, AppointmentStatus, ClinicSettingsModel, DoctorAvailabilityModel,
@@ -235,6 +236,8 @@ export function AppointmentFormContent() {
           <Label>{t("appointments.notes")}</Label>
           <Textarea rows={2} {...register("notes")} disabled={isDetail} readOnly={isDetail} />
         </div>
+
+        {appointment && <ReminderResult appointment={appointment} timeZoneId={clinicSettings?.timeZoneId} />}
 
         <div className="flex gap-2">
           {!isDetail && (
