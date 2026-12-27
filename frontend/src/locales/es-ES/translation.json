@@ -106,6 +106,7 @@
     "openTime": "Hora de apertura",
     "closeTime": "Hora de cierre",
     "openDays": "Días de atención",
+    "timeZone": "Zona horaria",
     "logo": "Logo de la Clínica",
     "noLogo": "Sin logo",
     "uploadLogo": "Subir Logo",

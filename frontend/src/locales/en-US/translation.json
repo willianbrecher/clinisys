@@ -106,6 +106,7 @@
     "openTime": "Opening Time",
     "closeTime": "Closing Time",
     "openDays": "Open Days",
+    "timeZone": "Time Zone",
     "logo": "Clinic Logo",
     "noLogo": "No logo",
     "uploadLogo": "Upload Logo",

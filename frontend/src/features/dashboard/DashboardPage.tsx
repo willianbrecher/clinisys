@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getAppointments } from "@/api/appointments";
 import { useAuth } from "@/auth/AuthContext";
+import { toLocalDateString } from "@/lib/date";
 import type { AppointmentModel } from "@/api/types";
 
 export function DashboardPage() {
@@ -10,7 +11,7 @@ export function DashboardPage() {
   const [appointments, setAppointments] = useState<AppointmentModel[]>([]);
 
   useEffect(() => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = toLocalDateString(new Date());
     getAppointments({
       date: today,
       doctorId: role === "Doctor" ? doctorId : undefined,
