@@ -13,13 +13,22 @@ public interface IAppointmentRepository : IRepository<Appointment>
     /// <param name="ct">Cancellation token.</param>
     Task<List<Appointment>> GetByDoctorAndDateAsync(Guid doctorId, DateOnly date, CancellationToken ct = default);
 
-    /// <summary>Returns a doctor's scheduled and confirmed appointments overlapping a range (includes Patient).</summary>
+    /// <summary>Returns a doctor's unfinished appointments (neither completed, cancelled nor no-show) overlapping a range (includes Patient).</summary>
     /// <param name="doctorId">Doctor identifier.</param>
     /// <param name="from">Range start.</param>
     /// <param name="to">Range end (exclusive).</param>
     /// <param name="ct">Cancellation token.</param>
     Task<List<Appointment>> GetActiveByDoctorInRangeAsync(
         Guid doctorId, DateTime from, DateTime to, CancellationToken ct = default);
+
+    /// <summary>
+    /// Returns the appointments of a day whose patients are waiting or being seen, by start time and
+    /// then arrival (includes patient, doctor and type).
+    /// </summary>
+    /// <param name="date">The clinic's date.</param>
+    /// <param name="doctorId">Optional doctor filter.</param>
+    /// <param name="ct">Cancellation token.</param>
+    Task<List<Appointment>> GetInClinicAsync(DateOnly date, Guid? doctorId, CancellationToken ct = default);
 
     /// <summary>
     /// Returns a paginated list of appointments. When both <paramref name="startDate"/> and

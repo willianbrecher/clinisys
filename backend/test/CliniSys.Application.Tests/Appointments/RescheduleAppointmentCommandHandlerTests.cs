@@ -80,6 +80,19 @@ public class RescheduleAppointmentCommandHandlerTests
         await _appointments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    [TestCase(AppointmentStatus.Arrived)]
+    [TestCase(AppointmentStatus.InProgress)]
+    public async Task Handle_OnceThePatientArrived_KeepsTheTimeButAcceptsOtherChanges(AppointmentStatus status)
+    {
+        _appointment.Status = status;
+
+        await ShouldConflict(Command(Builders.FutureStart.AddMinutes(30)), "*already arrived*");
+        await _sut.Handle(Command(Builders.FutureStart, 45), CancellationToken.None);
+
+        _appointment.StartsAt.Should().Be(Builders.FutureStart);
+        _appointment.DurationMinutes.Should().Be(45);
+    }
+
     [Test]
     public async Task Handle_WhenOnlyOverlapIsItself_Saves()
     {

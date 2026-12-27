@@ -75,7 +75,7 @@ Layers, dependency direction Domain ← Application ← Infrastructure ← Api:
 - **`CliniSys.Infrastructure`** — EF Core `AppDbContext`, repository implementations, ASP.NET Core
   Identity, OpenIddict setup, and the seed pipeline (`Persistence/Seeds`).
 - **`CliniSys.Api`** — thin controllers, two global middlewares (`ExceptionMiddleware` maps
-  `ValidationException`/`NotFoundException`/`ConflictException` to JSON error responses;
+  `ValidationException`/`ForbiddenException`/`NotFoundException`/`ConflictException` to JSON error responses;
   `LocalizationMiddleware` sets thread culture from `Accept-Language`, falling back to `en-US`),
   and `Program.cs` composition root.
 

@@ -24,13 +24,17 @@ namespace CliniSys.Application.Queries.Appointments.GetAppointments;
 /// <param name="ReminderStatus">State of the reminder for the current time, once processed.</param>
 /// <param name="ReminderReason">Why the reminder was skipped or failed, if so.</param>
 /// <param name="ReminderUpdatedAt">UTC instant of the reminder's last change.</param>
+/// <param name="ArrivedAt">UTC instant of the check-in, if any.</param>
+/// <param name="VisitStartedAt">UTC instant when the visit started, if recorded.</param>
+/// <param name="VisitEndedAt">UTC instant when the visit ended, if recorded.</param>
 public record AppointmentModel(
     Guid Id, Guid PatientId, string PatientName,
     Guid DoctorId, string DoctorName,
     DateTime StartsAt, int DurationMinutes,
     AppointmentStatus Status, string? Notes, DateTime CreatedAt,
     Guid? AppointmentTypeId, string? AppointmentTypeName, string? AppointmentTypeColor,
-    ReminderStatus? ReminderStatus, ReminderReason? ReminderReason, DateTime? ReminderUpdatedAt);
+    ReminderStatus? ReminderStatus, ReminderReason? ReminderReason, DateTime? ReminderUpdatedAt,
+    DateTime? ArrivedAt, DateTime? VisitStartedAt, DateTime? VisitEndedAt);
 
 /// <summary>Handler for <see cref="GetAppointmentsQuery"/>.</summary>
 public class GetAppointmentsQueryHandler : IQueryHandler<GetAppointmentsQuery, PagedResult<AppointmentModel>>
@@ -66,7 +70,7 @@ public class GetAppointmentsQueryHandler : IQueryHandler<GetAppointmentsQuery, P
         return new PagedResult<AppointmentModel>(items, paged.Page, paged.PageSize, paged.TotalCount, paged.TotalPages);
     }
 
-    private static AppointmentModel ToModel(Appointment a, AppointmentReminder? reminder) => new(
+    internal static AppointmentModel ToModel(Appointment a, AppointmentReminder? reminder) => new(
         a.Id, a.PatientId, a.Patient.FullName,
         a.DoctorId, a.Doctor.User.FullName,
         // Stored wall-clock times are tagged Utc for Npgsql; keeping the tag would serialize a "Z"
@@ -74,5 +78,6 @@ public class GetAppointmentsQueryHandler : IQueryHandler<GetAppointmentsQuery, P
         DateTime.SpecifyKind(a.StartsAt, DateTimeKind.Unspecified),
         a.DurationMinutes, a.Status, a.Notes, a.CreatedAt,
         a.AppointmentTypeId, a.AppointmentType?.Name, a.AppointmentType?.Color,
-        reminder?.Status, reminder?.Reason, reminder?.UpdatedAt);
+        reminder?.Status, reminder?.Reason, reminder?.UpdatedAt,
+        a.ArrivedAt, a.VisitStartedAt, a.VisitEndedAt);
 }

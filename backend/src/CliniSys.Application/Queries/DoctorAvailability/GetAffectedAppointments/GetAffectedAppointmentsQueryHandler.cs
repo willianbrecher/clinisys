@@ -27,7 +27,7 @@ public class GetAffectedAppointmentsQueryHandler
         _doctors = doctors; _appointments = appointments;
     }
 
-    /// <summary>Returns the scheduled and confirmed appointments in the range.</summary>
+    /// <summary>Returns the unfinished appointments in the range.</summary>
     /// <param name="request">Doctor and range.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The affected appointments, ordered by start.</returns>

@@ -32,6 +32,7 @@ public class ExceptionMiddleware
             await WriteAsync(context, HttpStatusCode.BadRequest, "Validation failed.",
                 ex.Errors.Select(e => e.ErrorMessage));
         }
+        catch (ForbiddenException ex) { await WriteAsync(context, HttpStatusCode.Forbidden,   ex.Message); }
         catch (NotFoundException ex)  { await WriteAsync(context, HttpStatusCode.NotFound,    ex.Message); }
         catch (ConflictException ex)  { await WriteAsync(context, HttpStatusCode.Conflict,    ex.Message); }
         catch (Exception ex)

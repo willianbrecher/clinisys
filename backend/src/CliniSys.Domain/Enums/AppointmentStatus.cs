@@ -12,5 +12,10 @@ public enum AppointmentStatus
     /// <summary>Cancelled before the appointment.</summary>
     Cancelled,
     /// <summary>Patient did not show up.</summary>
-    NoShow
+    NoShow,
+    // Stored as numbers, so new values go at the end.
+    /// <summary>Patient checked in and is waiting.</summary>
+    Arrived,
+    /// <summary>Patient is being seen.</summary>
+    InProgress
 }

@@ -64,6 +64,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             e.Property(a => a.StartsAt).HasConversion(utcKind);
             e.Property(a => a.CreatedAt).HasConversion(utcKind);
             e.Property(a => a.ScheduledAt).HasConversion(utcKind);
+            e.Property(a => a.ArrivedAt).HasConversion(utcKind);
+            e.Property(a => a.VisitStartedAt).HasConversion(utcKind);
+            e.Property(a => a.VisitEndedAt).HasConversion(utcKind);
+            // Mapped by Npgsql to the system column xmin, so it needs no column of its own.
+            e.Property<uint>("Version").IsRowVersion();
         });
 
         builder.Entity<AppointmentReminder>(e =>
