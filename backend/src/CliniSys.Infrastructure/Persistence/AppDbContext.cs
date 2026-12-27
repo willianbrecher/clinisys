@@ -17,6 +17,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<HealthPlan> HealthPlans => Set<HealthPlan>();
     public DbSet<AppointmentType> AppointmentTypes => Set<AppointmentType>();
     public DbSet<DoctorWorkingPeriod> DoctorWorkingPeriods => Set<DoctorWorkingPeriod>();
+    public DbSet<AppointmentReminder> AppointmentReminders => Set<AppointmentReminder>();
     public DbSet<DoctorTimeOff> DoctorTimeOff => Set<DoctorTimeOff>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -63,6 +64,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             e.Property(a => a.StartsAt).HasConversion(utcKind);
             e.Property(a => a.CreatedAt).HasConversion(utcKind);
             e.Property(a => a.ScheduledAt).HasConversion(utcKind);
+        });
+
+        builder.Entity<AppointmentReminder>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.HasIndex(r => new { r.AppointmentId, r.ScheduledAt }).IsUnique();
+            e.HasOne<Appointment>().WithMany()
+             .HasForeignKey(r => r.AppointmentId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
+            e.Property(r => r.Reason).HasConversion<string>().HasMaxLength(20);
+            e.Property(r => r.ScheduledAt).HasConversion(utcKind);
+            e.Property(r => r.UpdatedAt).HasConversion(utcKind);
         });
 
         builder.Entity<AppointmentType>(e =>

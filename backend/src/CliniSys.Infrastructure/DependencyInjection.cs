@@ -7,6 +7,7 @@ using CliniSys.Infrastructure.Localization;
 using CliniSys.Infrastructure.Persistence;
 using CliniSys.Infrastructure.Persistence.Repositories;
 using CliniSys.Infrastructure.Persistence.Seeds;
+using CliniSys.Infrastructure.Reminders;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -72,6 +73,7 @@ public static class DependencyInjection
 
         services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+        services.AddScoped<IAppointmentReminderRepository, AppointmentReminderRepository>();
         services.AddScoped<IAppointmentTypeRepository, AppointmentTypeRepository>();
         services.AddScoped<IPatientRepository, PatientRepository>();
         services.AddScoped<IDoctorRepository, DoctorRepository>();
@@ -83,6 +85,7 @@ public static class DependencyInjection
         services.AddScoped<IMessageLocalizer, MessageLocalizer>();
         services.AddSingleton(EmailOptions.Read(configuration));
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddHostedService<ReminderWorker>();
 
         services.AddScoped<IDataSeeder, AdminUserSeeder>();
         services.AddScoped<DatabaseSeeder>();

@@ -11,5 +11,15 @@
     "passwordMismatch": "New password must differ from the current password.",
     "appointmentPast": "Appointment start time must be in the future.",
     "invalidDuration": "Duration must be between 5 and 480 minutes."
+  },
+  "reminder": {
+    "subject": "Appointment reminder — {0}",
+    "greeting": "Hello, {0}.",
+    "intro": "This is a reminder of your upcoming appointment:",
+    "date": "Date: {0}",
+    "time": "Time: {0}",
+    "doctor": "Professional: {0}",
+    "contact": "To reschedule, cancel or stop receiving reminders, please contact the clinic.",
+    "automatic": "This is an automated email."
   }
 }
