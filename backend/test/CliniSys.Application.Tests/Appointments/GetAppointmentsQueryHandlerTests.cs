@@ -15,13 +15,11 @@ public class GetAppointmentsQueryHandlerTests
     [Test]
     public async Task Handle_ReturnsStartsAtAsWallClockTimeWithoutUtcKind()
     {
-        var appointment = Builders.Appointment();
-        appointment.Patient = Builders.Patient();
-        appointment.Doctor = Builders.Doctor();
+        var appointment = Appointment();
         var repo = Substitute.For<IAppointmentRepository>();
         repo.GetPagedAsync(
                 Arg.Any<Guid?>(), Arg.Any<Guid?>(), Arg.Any<DateOnly?>(),
-                Arg.Any<DateTime?>(), Arg.Any<DateTime?>(), Arg.Any<AppointmentStatus?>(),
+                Arg.Any<DateTime?>(), Arg.Any<DateTime?>(), Arg.Any<AppointmentStatus?>(), Arg.Any<Guid?>(),
                 Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(new PagedResult<Appointment>([appointment], 1, 20, 1, 1));
         var sut = new GetAppointmentsQueryHandler(repo);
@@ -34,5 +32,31 @@ public class GetAppointmentsQueryHandlerTests
         item.StartsAt.Should().Be(Builders.FutureStart);
         item.StartsAt.Kind.Should().Be(DateTimeKind.Unspecified);
         item.CreatedAt.Kind.Should().Be(DateTimeKind.Utc);
+    }
+
+    [Test]
+    public async Task Handle_FiltersByTypeAndReturnsItsDetails()
+    {
+        var type = Builders.AppointmentType();
+        var typed = Appointment();
+        typed.AppointmentTypeId = type.Id;
+        typed.AppointmentType = type;
+        var repo = Substitute.For<IAppointmentRepository>();
+        repo.GetPagedAsync(null, null, null, null, null, null, type.Id, 1, 20, Arg.Any<CancellationToken>())
+            .Returns(new PagedResult<Appointment>([typed, Appointment()], 1, 20, 2, 1));
+
+        var result = await new GetAppointmentsQueryHandler(repo).Handle(
+            new GetAppointmentsQuery(AppointmentTypeId: type.Id), CancellationToken.None);
+
+        result.Items.Select(a => (a.AppointmentTypeId, a.AppointmentTypeName, a.AppointmentTypeColor))
+            .Should().Equal((type.Id, type.Name, type.Color), (null, null, null));
+    }
+
+    private static Appointment Appointment()
+    {
+        var appointment = Builders.Appointment();
+        appointment.Patient = Builders.Patient();
+        appointment.Doctor = Builders.Doctor();
+        return appointment;
     }
 }

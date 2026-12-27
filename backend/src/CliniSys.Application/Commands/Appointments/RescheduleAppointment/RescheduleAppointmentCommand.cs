@@ -8,5 +8,7 @@ namespace CliniSys.Application.Commands.Appointments.RescheduleAppointment;
 /// <param name="StartsAt">New UTC start time.</param>
 /// <param name="DurationMinutes">New duration in minutes.</param>
 /// <param name="Notes">New notes. Null leaves them unchanged; an empty string clears them.</param>
+/// <param name="AppointmentTypeId">New appointment type. Unlike the notes, null removes it.</param>
 public record RescheduleAppointmentCommand(
-    Guid Id, DateTime StartsAt, int DurationMinutes, string? Notes = null) : ICommand<Unit>;
+    Guid Id, DateTime StartsAt, int DurationMinutes,
+    string? Notes = null, Guid? AppointmentTypeId = null) : ICommand<Unit>;

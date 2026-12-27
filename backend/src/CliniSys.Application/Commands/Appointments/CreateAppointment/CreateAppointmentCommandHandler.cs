@@ -13,19 +13,21 @@ public class CreateAppointmentCommandHandler : ICommandHandler<CreateAppointment
     private readonly IAppointmentRepository _appointments;
     private readonly IClinicSettingsRepository _settings;
     private readonly IDoctorAvailabilityRepository _availability;
+    private readonly IAppointmentTypeRepository _types;
 
     /// <summary>Initialises the handler.</summary>
     /// <param name="appointments">Appointment repository.</param>
     /// <param name="settings">Clinic settings repository for open hours validation.</param>
     /// <param name="availability">Doctor availability repository.</param>
+    /// <param name="types">Appointment type repository.</param>
     public CreateAppointmentCommandHandler(
         IAppointmentRepository appointments, IClinicSettingsRepository settings,
-        IDoctorAvailabilityRepository availability)
+        IDoctorAvailabilityRepository availability, IAppointmentTypeRepository types)
     {
-        _appointments = appointments; _settings = settings; _availability = availability;
+        _appointments = appointments; _settings = settings; _availability = availability; _types = types;
     }
 
-    /// <summary>Validates open hours, doctor availability and overlap, then creates the appointment.</summary>
+    /// <summary>Validates open hours, doctor availability, overlap and type, then creates the appointment.</summary>
     /// <param name="request">Appointment data.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The new appointment's <see cref="Guid"/>.</returns>
@@ -43,10 +45,14 @@ public class CreateAppointmentCommandHandler : ICommandHandler<CreateAppointment
         var existing = await _appointments.GetByDoctorAndDateAsync(request.DoctorId, date, cancellationToken);
         CheckOverlap(request.StartsAt, request.DurationMinutes, existing, excludeId: null);
 
+        if (request.AppointmentTypeId is { } typeId)
+            await _types.EnsureAssignableAsync(typeId, cancellationToken);
+
         var appointment = new Appointment
         {
             Id = Guid.NewGuid(), PatientId = request.PatientId, DoctorId = request.DoctorId,
-            StartsAt = request.StartsAt, DurationMinutes = request.DurationMinutes, Notes = request.Notes
+            StartsAt = request.StartsAt, DurationMinutes = request.DurationMinutes, Notes = request.Notes,
+            AppointmentTypeId = request.AppointmentTypeId
         };
         await _appointments.AddAsync(appointment, cancellationToken);
         await _appointments.SaveChangesAsync(cancellationToken);

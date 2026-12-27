@@ -39,17 +39,19 @@ internal class AppointmentRepository : Repository<Appointment>, IAppointmentRepo
 
     public async Task<PagedResult<Appointment>> GetPagedAsync(
         Guid? doctorId, Guid? patientId, DateOnly? date,
-        DateTime? startDate, DateTime? endDate, AppointmentStatus? status,
+        DateTime? startDate, DateTime? endDate, AppointmentStatus? status, Guid? appointmentTypeId,
         int page, int pageSize, CancellationToken ct = default)
     {
         var query = _set
             .Include(a => a.Patient)
             .Include(a => a.Doctor).ThenInclude(d => d.User)
+            .Include(a => a.AppointmentType)
             .AsQueryable();
 
         if (doctorId.HasValue)  query = query.Where(a => a.DoctorId  == doctorId);
         if (patientId.HasValue) query = query.Where(a => a.PatientId == patientId);
         if (status.HasValue)    query = query.Where(a => a.Status    == status);
+        if (appointmentTypeId.HasValue) query = query.Where(a => a.AppointmentTypeId == appointmentTypeId);
 
         if (startDate.HasValue && endDate.HasValue)
         {

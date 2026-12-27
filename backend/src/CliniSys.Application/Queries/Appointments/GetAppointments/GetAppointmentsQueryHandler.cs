@@ -17,11 +17,15 @@ namespace CliniSys.Application.Queries.Appointments.GetAppointments;
 /// <param name="Status">Current status.</param>
 /// <param name="Notes">Optional notes.</param>
 /// <param name="CreatedAt">UTC creation timestamp.</param>
+/// <param name="AppointmentTypeId">Appointment type identifier, if any.</param>
+/// <param name="AppointmentTypeName">Appointment type name, if any.</param>
+/// <param name="AppointmentTypeColor">Appointment type color in #RRGGBB format, if any.</param>
 public record AppointmentModel(
     Guid Id, Guid PatientId, string PatientName,
     Guid DoctorId, string DoctorName,
     DateTime StartsAt, int DurationMinutes,
-    AppointmentStatus Status, string? Notes, DateTime CreatedAt);
+    AppointmentStatus Status, string? Notes, DateTime CreatedAt,
+    Guid? AppointmentTypeId, string? AppointmentTypeName, string? AppointmentTypeColor);
 
 /// <summary>Handler for <see cref="GetAppointmentsQuery"/>.</summary>
 public class GetAppointmentsQueryHandler : IQueryHandler<GetAppointmentsQuery, PagedResult<AppointmentModel>>
@@ -42,7 +46,7 @@ public class GetAppointmentsQueryHandler : IQueryHandler<GetAppointmentsQuery, P
 
         var paged = await _repo.GetPagedAsync(
             request.DoctorId, request.PatientId, request.Date,
-            request.StartDate, request.EndDate, request.Status,
+            request.StartDate, request.EndDate, request.Status, request.AppointmentTypeId,
             request.Page, request.PageSize, cancellationToken);
 
         var items = paged.Items.Select(a => new AppointmentModel(
@@ -51,7 +55,8 @@ public class GetAppointmentsQueryHandler : IQueryHandler<GetAppointmentsQuery, P
             // Stored wall-clock times are tagged Utc for Npgsql; keeping the tag would serialize a "Z"
             // and make browsers shift the time.
             DateTime.SpecifyKind(a.StartsAt, DateTimeKind.Unspecified),
-            a.DurationMinutes, a.Status, a.Notes, a.CreatedAt)).ToList();
+            a.DurationMinutes, a.Status, a.Notes, a.CreatedAt,
+            a.AppointmentTypeId, a.AppointmentType?.Name, a.AppointmentType?.Color)).ToList();
 
         return new PagedResult<AppointmentModel>(items, paged.Page, paged.PageSize, paged.TotalCount, paged.TotalPages);
     }

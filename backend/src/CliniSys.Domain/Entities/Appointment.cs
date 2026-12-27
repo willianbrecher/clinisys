@@ -15,6 +15,10 @@ public class Appointment
     public Guid DoctorId { get; set; }
     /// <summary>Navigation property to the doctor.</summary>
     public Doctor Doctor { get; set; } = null!;
+    /// <summary>FK to the appointment type, if any.</summary>
+    public Guid? AppointmentTypeId { get; set; }
+    /// <summary>Navigation property to the appointment type.</summary>
+    public AppointmentType? AppointmentType { get; set; }
     /// <summary>UTC date and time the appointment starts.</summary>
     public DateTime StartsAt { get; set; }
     /// <summary>Duration in minutes.</summary>

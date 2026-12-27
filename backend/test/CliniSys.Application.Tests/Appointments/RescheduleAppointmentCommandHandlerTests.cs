@@ -16,6 +16,7 @@ public class RescheduleAppointmentCommandHandlerTests
 
     private IAppointmentRepository _appointments = null!;
     private IDoctorAvailabilityRepository _availability = null!;
+    private IAppointmentTypeRepository _types = null!;
     private Appointment _appointment = null!;
     private RescheduleAppointmentCommandHandler _sut = null!;
 
@@ -30,7 +31,8 @@ public class RescheduleAppointmentCommandHandlerTests
         settings.GetSingletonAsync(Arg.Any<CancellationToken>()).Returns(Builders.ClinicSettings());
         _availability = Substitute.For<IDoctorAvailabilityRepository>();
         GivenAvailability();
-        _sut = new RescheduleAppointmentCommandHandler(_appointments, settings, _availability);
+        _types = Substitute.For<IAppointmentTypeRepository>();
+        _sut = new RescheduleAppointmentCommandHandler(_appointments, settings, _availability, _types);
     }
 
     [Test]
@@ -146,6 +148,69 @@ public class RescheduleAppointmentCommandHandlerTests
             _appointment.DoctorId, Arg.Any<CancellationToken>());
         await _availability.Received(1).GetTimeOffAsync(
             _appointment.DoctorId, newStart, newStart.AddMinutes(45), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_WithAnotherActiveType_ChangesIt()
+    {
+        _appointment.AppointmentTypeId = GivenType().Id;
+        var type = GivenType();
+
+        await _sut.Handle(CommandWithType(type.Id), CancellationToken.None);
+
+        _appointment.AppointmentTypeId.Should().Be(type.Id);
+        await _appointments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_WithTheSameTypeNowInactive_KeepsIt()
+    {
+        var type = GivenType(isActive: false);
+        _appointment.AppointmentTypeId = type.Id;
+
+        await _sut.Handle(CommandWithType(type.Id), CancellationToken.None);
+
+        _appointment.AppointmentTypeId.Should().Be(type.Id);
+        await _appointments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_WithoutType_RemovesIt()
+    {
+        _appointment.AppointmentTypeId = GivenType().Id;
+
+        await _sut.Handle(CommandWithType(null), CancellationToken.None);
+
+        _appointment.AppointmentTypeId.Should().BeNull();
+        await _appointments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Handle_WithAnotherInactiveType_ThrowsConflictWithoutSaving()
+    {
+        await ShouldConflict(CommandWithType(GivenType(isActive: false).Id), "*type is inactive*");
+
+        _appointment.AppointmentTypeId.Should().BeNull();
+    }
+
+    [Test]
+    public async Task Handle_WithUnknownType_ThrowsNotFoundWithoutSaving()
+    {
+        var act = () => _sut.Handle(CommandWithType(Guid.NewGuid()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+        _appointment.AppointmentTypeId.Should().BeNull();
+        await _appointments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private RescheduleAppointmentCommand CommandWithType(Guid? typeId) =>
+        Builders.RescheduleAppointmentCommand(_appointment.Id, appointmentTypeId: typeId);
+
+    private AppointmentType GivenType(bool isActive = true)
+    {
+        var type = Builders.AppointmentType(isActive: isActive);
+        _types.GetByIdAsync(type.Id, Arg.Any<CancellationToken>()).Returns(type);
+        return type;
     }
 
     private RescheduleAppointmentCommand Command(DateTime startsAt, int durationMinutes = 30) =>

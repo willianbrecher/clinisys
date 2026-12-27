@@ -30,6 +30,7 @@ public class AppointmentsController : ControllerBase
     /// <param name="startDate">Calendar range start.</param>
     /// <param name="endDate">Calendar range end.</param>
     /// <param name="status">Optional status filter.</param>
+    /// <param name="appointmentTypeId">Optional appointment type filter.</param>
     /// <param name="page">Page number.</param>
     /// <param name="pageSize">Items per page.</param>
     /// <param name="ct">Cancellation token.</param>
@@ -38,7 +39,7 @@ public class AppointmentsController : ControllerBase
     public async Task<IActionResult> GetAll(
         [FromQuery] Guid? doctorId, [FromQuery] Guid? patientId,
         [FromQuery] DateOnly? date, [FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate,
-        [FromQuery] AppointmentStatus? status,
+        [FromQuery] AppointmentStatus? status, [FromQuery] Guid? appointmentTypeId,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
     {
         var role = User.FindFirstValue("role");
@@ -48,7 +49,7 @@ public class AppointmentsController : ControllerBase
             doctorId = doctorIdClaim is not null ? Guid.Parse(doctorIdClaim) : doctorId;
         }
         return Ok(await _mediator.Send(new GetAppointmentsQuery(
-            doctorId, patientId, date, startDate, endDate, status, page, pageSize), ct));
+            doctorId, patientId, date, startDate, endDate, status, page, pageSize, appointmentTypeId), ct));
     }
 
     /// <summary>Schedules a new appointment. Staff/Admin only.</summary>
@@ -60,13 +61,13 @@ public class AppointmentsController : ControllerBase
     {
         var id = await _mediator.Send(new CreateAppointmentCommand(
             request.PatientId, request.DoctorId, request.StartsAt,
-            request.DurationMinutes, request.Notes), ct);
+            request.DurationMinutes, request.Notes, request.AppointmentTypeId), ct);
         return CreatedAtAction(nameof(GetAll), new { }, new { id });
     }
 
     /// <summary>Reschedules an existing appointment. Staff/Admin only.</summary>
     /// <param name="id">Appointment identifier.</param>
-    /// <param name="request">New time, duration and notes.</param>
+    /// <param name="request">New time, duration, notes and type.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>No content.</returns>
     [HttpPut("{id:guid}"), Authorize(Roles = "Admin,Staff")]
@@ -74,7 +75,7 @@ public class AppointmentsController : ControllerBase
         [FromRoute] Guid id, [FromBody] RescheduleAppointmentRequest request, CancellationToken ct)
     {
         await _mediator.Send(new RescheduleAppointmentCommand(
-            id, request.StartsAt, request.DurationMinutes, request.Notes), ct);
+            id, request.StartsAt, request.DurationMinutes, request.Notes, request.AppointmentTypeId), ct);
         return NoContent();
     }
 

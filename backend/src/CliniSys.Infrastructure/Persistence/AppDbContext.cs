@@ -15,6 +15,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<ClinicSettings> ClinicSettings => Set<ClinicSettings>();
     public DbSet<HealthPlan> HealthPlans => Set<HealthPlan>();
+    public DbSet<AppointmentType> AppointmentTypes => Set<AppointmentType>();
     public DbSet<DoctorWorkingPeriod> DoctorWorkingPeriods => Set<DoctorWorkingPeriod>();
     public DbSet<DoctorTimeOff> DoctorTimeOff => Set<DoctorTimeOff>();
 
@@ -54,9 +55,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
              .HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(a => a.Doctor).WithMany()
              .HasForeignKey(a => a.DoctorId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(a => a.AppointmentType).WithMany()
+             .HasForeignKey(a => a.AppointmentTypeId).OnDelete(DeleteBehavior.Restrict);
 
             e.Property(a => a.StartsAt).HasConversion(utcKind);
             e.Property(a => a.CreatedAt).HasConversion(utcKind);
+        });
+
+        builder.Entity<AppointmentType>(e =>
+        {
+            e.HasKey(t => t.Id);
+            e.Property(t => t.Name).HasMaxLength(100);
+            e.Property(t => t.Color).HasMaxLength(7);
         });
 
         builder.Entity<DoctorWorkingPeriod>(e =>
