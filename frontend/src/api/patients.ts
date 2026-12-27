@@ -9,10 +9,10 @@ export const getPatientById = (id: string) =>
 
 export const createPatient = (data: {
   fullName: string; dateOfBirth: string; phone: string; email?: string; notes?: string;
-  healthPlanId?: string; healthPlanNumber?: string;
+  healthPlanId?: string; healthPlanNumber?: string; receivesReminders: boolean;
 }) => client.post<{ id: string }>("/api/patients", data).then((r) => r.data.id);
 
 export const updatePatient = (id: string, data: {
   fullName: string; dateOfBirth: string; phone: string; email?: string; notes?: string;
-  healthPlanId?: string; healthPlanNumber?: string;
+  healthPlanId?: string; healthPlanNumber?: string; receivesReminders: boolean;
 }) => client.put(`/api/patients/${id}`, data);

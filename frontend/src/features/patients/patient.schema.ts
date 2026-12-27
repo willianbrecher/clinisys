@@ -8,6 +8,7 @@ export const patientSchema = yup.object({
   notes: yup.string().optional(),
   healthPlanId: yup.string().transform((v) => (v === "" ? undefined : v)).uuid().optional(),
   healthPlanNumber: yup.string().max(50).optional(),
+  receivesReminders: yup.boolean().required(),
 });
 
 export type PatientFormData = yup.InferType<typeof patientSchema>;
