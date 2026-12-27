@@ -1,7 +1,7 @@
 # CliniSys — No-show and Occupancy Report Spec
 
 Date: 2026-12-27
-Status: Approved 2026-12-27 — not yet implemented
+Status: Shipped — PRs [#110](https://github.com/willianbrecher/clinisys/pull/110) (docs), [#111](https://github.com/willianbrecher/clinisys/pull/111) (backend) and [#112](https://github.com/willianbrecher/clinisys/pull/112) (frontend), all merged by 2026-12-27
 Plan: [2026-12-27-no-show-occupancy-report.md](../plans/2026-12-27-no-show-occupancy-report.md)
 Issue: [#73](https://github.com/willianbrecher/clinisys/issues/73)
 
@@ -30,7 +30,7 @@ Proposed in this spec and approved with it:
 | Doctor who joined recently | Their available time counts from the day of their first appointment, since the system doesn't record when they joined |
 | Past working hours | Today's hours are used for the whole period, because changes to them aren't recorded. The page says so |
 
-## 3. Current state — confirmed
+## 3. State before this work — confirmed
 
 - Nothing summarizes appointments. The dashboard and the waiting room only cover today.
 - Appointments, working hours, time off and opening hours hold all the data the report needs. Neither a
@@ -141,3 +141,14 @@ mobile width.
 | Frontend | The reports page and its menu item |
 
 All use `Refs #73`, in this order.
+
+## 10. Notes from the implementation
+
+- While a new choice loads, the page hides the earlier figures. The plan said to dim them, but §6 asks
+  never to show the figures of an earlier choice.
+- With 20,000 appointments in a year and 20 doctors, the API took 0.6 s on the first request and about
+  0.15 s after that, on a development machine.
+- The three languages, both themes and the mobile width were each checked in the browser, but not in
+  every combination.
+- The doctor filter lists the first 100 active doctors, like the other doctor filters. The table by
+  doctor has no such limit.

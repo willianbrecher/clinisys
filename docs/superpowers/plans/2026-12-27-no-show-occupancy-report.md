@@ -39,7 +39,7 @@ dependencies and no migration.
 - Add: `CliniSys.Api/Extensions/ActingDoctor.cs`; modify `AppointmentsController.cs` to use it
 - Tests: `backend/test/CliniSys.Application.Tests/Reports/`
 
-- [ ] **Step 1: Available and booked time, tests first**
+- [x] **Step 1: Available and booked time, tests first**
 
 `OccupancyCalculator` receives plain data (dates, opening hours, working periods, time off and booked
 intervals) and returns booked and available minutes, following spec §4:
@@ -52,7 +52,7 @@ intervals) and returns booked and available minutes, following spec §4:
 
 A doctor who has periods, but none on that weekday, has no available time that day.
 
-- [ ] **Step 2: Repository**
+- [x] **Step 2: Repository**
 
 `IReportRepository` has read-only queries, all with `AsNoTracking`:
 
@@ -65,7 +65,7 @@ A doctor who has periods, but none on that weekday, has no available time that d
 
 Ranges use `StartsAt >= from` and `StartsAt < to + 1 day`, tagged UTC like the stored wall-clock times.
 
-- [ ] **Step 3: Query and handler, tests first**
+- [x] **Step 3: Query and handler, tests first**
 
 - The validator covers missing dates, order and the 366 days. The handler checks "yesterday" with
   `IClinicClock` and throws a `ValidationException` that has a failure in it, because the middleware only
@@ -77,12 +77,12 @@ Ranges use `StartsAt >= from` and `StartsAt < to + 1 day`, tagged UTC like the s
   that is later. Without any appointment by the end of the period, they are left out, unless the report
   is filtered by them.
 
-- [ ] **Step 4: Controller**
+- [x] **Step 4: Controller**
 
 `GET /api/reports/appointments`. Move `TryGetActingDoctorId` out of `AppointmentsController` so both
 controllers share it, without changing what it does.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run `dotnet test`. Then, against a local PostgreSQL with the real API:
 
@@ -93,7 +93,7 @@ Run `dotnet test`. Then, against a local PostgreSQL with the real API:
 - With the clinic in `Asia/Tokyo`, "yesterday" follows the clinic and not the server.
 - A year with 20,000 appointments and 20 doctors answers in under 2 seconds.
 
-- [ ] **Step 6: Open the PR**
+- [x] **Step 6: Open the PR**
 
 ---
 
@@ -108,13 +108,13 @@ Run `dotnet test`. Then, against a local PostgreSQL with the real API:
 - Modify: `features/appointments/AppointmentsPage.tsx` (going back to the report)
 - Modify: `locales/{en-US,pt-BR,es-ES}/translation.json`
 
-- [ ] **Step 1: API layer and period**
+- [x] **Step 1: API layer and period**
 
 `reportPeriod.ts` turns each preset into dates, counting from yesterday in the clinic's `timeZoneId`.
 Wait for the clinic settings before the first request, or the browser's date could ask for a day the API
 rejects.
 
-- [ ] **Step 2: Page and filters**
+- [x] **Step 2: Page and filters**
 
 - Keep the preset or dates and the doctor in the address (`useSearchParams`). Ignore values there that
   aren't valid.
@@ -122,20 +122,20 @@ rejects.
   days after yesterday.
 - Ignore answers that arrive after a newer request, and dim the old figures while loading.
 
-- [ ] **Step 3: Figures**
+- [x] **Step 3: Figures**
 
 Rate cards, totals, the table by doctor and its mobile version. An empty rate shows a dash and why, such
 as "no finished appointments". Format percentages with `Intl.NumberFormat`.
 
-- [ ] **Step 4: Appointments with no outcome**
+- [x] **Step 4: Appointments with no outcome**
 
 Each opens the existing form with the appointment in the navigation state, as the list does, and closing
 or saving goes back to the report with the same filters. When there are more than 50, say how many are
 shown.
 
-- [ ] **Step 5: Locales** — identical keys in the three bundles.
+- [x] **Step 5: Locales** — identical keys in the three bundles.
 
-- [ ] **Step 6: Verify**
+- [x] **Step 6: Verify**
 
 ```bash
 npm run lint
@@ -155,12 +155,12 @@ Then, in the browser, against the real API:
 - A period without appointments, and the API down.
 - The three languages, both themes and mobile width.
 
-- [ ] **Step 7: Open the PR**
+- [x] **Step 7: Open the PR**
 
 ---
 
 ## Closing
 
-- [ ] Close #73 by hand after the three PRs merge.
-- [ ] Update the spec's status, this plan's checkboxes and the README (features and what each role can
+- [x] Close #73 by hand after the three PRs merge.
+- [x] Update the spec's status, this plan's checkboxes and the README (features and what each role can
   do), and add any deviation to the spec.
