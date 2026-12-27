@@ -93,6 +93,7 @@ export function AppointmentsPage() {
   const latestListRequest = useRef(0);
   const latestCalendarRequest = useRef(0);
 
+  const canCreate = role === "Admin" || role === "Staff";
   const viewedDoctorId = role === "Doctor" ? doctorId : doctorFilter || undefined;
   const availability = loadedAvailability?.doctorId === viewedDoctorId ? loadedAvailability?.data ?? null : null;
   const timeOffTitle = t("availability.timeOff");
@@ -203,9 +204,11 @@ export function AppointmentsPage() {
           <Button variant={tab === "calendar" ? "default" : "outline"} size="sm" onClick={() => setTab("calendar")}>
             <CalendarDays className="mr-1 h-4 w-4" />{t("appointments.calendarView")}
           </Button>
-          <Button size="sm" onClick={() => navigate("/appointments/new", { state: { defaultDoctorId: viewedDoctorId } })}>
-            <Plus className="mr-1 h-4 w-4" />{t("appointments.new")}
-          </Button>
+          {canCreate && (
+            <Button size="sm" onClick={() => navigate("/appointments/new", { state: { defaultDoctorId: viewedDoctorId } })}>
+              <Plus className="mr-1 h-4 w-4" />{t("appointments.new")}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -329,10 +332,10 @@ export function AppointmentsPage() {
             slotMinTime={slotMinTime}
             slotMaxTime={slotMaxTime}
             hiddenDays={[0, 1, 2, 3, 4, 5, 6].filter((d) => !openDays.includes(d))}
-            selectable
+            selectable={canCreate}
             selectConstraint={{ daysOfWeek: openDays, startTime: slotMinTime, endTime: slotMaxTime }}
             dateClick={(info: { dateStr: string; date: Date; allDay: boolean }) => {
-              if (isPastClick(info.date, info.allDay)) return;
+              if (!canCreate || isPastClick(info.date, info.allDay)) return;
               if (info.allDay) {
                 if (!openDays.includes(info.date.getDay())) return;
                 if (isUnavailableAllDay(info.dateStr, availability)) return;
