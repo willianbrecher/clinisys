@@ -48,6 +48,20 @@ public class RescheduleAppointmentCommandHandlerTests
         await _appointments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    [TestCase("Bring exams", "Bring exams")]
+    [TestCase("", "")]
+    [TestCase(null, "Original")]
+    public async Task Handle_UpdatesNotesOnlyWhenProvided(string? notes, string expected)
+    {
+        _appointment.Notes = "Original";
+
+        await _sut.Handle(
+            Builders.RescheduleAppointmentCommand(_appointment.Id, notes: notes), CancellationToken.None);
+
+        _appointment.Notes.Should().Be(expected);
+        await _appointments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Test]
     public async Task Handle_WhenOnlyOverlapIsItself_Saves()
     {
