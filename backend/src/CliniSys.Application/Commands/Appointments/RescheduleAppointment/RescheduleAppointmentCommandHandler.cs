@@ -1,6 +1,7 @@
 using CliniSys.Application.Common.Exceptions;
 using CliniSys.Application.Common.Interfaces;
 using CliniSys.Application.Common.Interfaces.Repositories;
+using CliniSys.Application.Common.Scheduling;
 using CliniSys.Domain.Enums;
 using MediatR;
 
@@ -11,17 +12,20 @@ public class RescheduleAppointmentCommandHandler : ICommandHandler<RescheduleApp
 {
     private readonly IAppointmentRepository _appointments;
     private readonly IClinicSettingsRepository _settings;
+    private readonly IDoctorAvailabilityRepository _availability;
 
     /// <summary>Initialises the handler.</summary>
     /// <param name="appointments">Appointment repository.</param>
     /// <param name="settings">Clinic settings repository.</param>
+    /// <param name="availability">Doctor availability repository.</param>
     public RescheduleAppointmentCommandHandler(
-        IAppointmentRepository appointments, IClinicSettingsRepository settings)
+        IAppointmentRepository appointments, IClinicSettingsRepository settings,
+        IDoctorAvailabilityRepository availability)
     {
-        _appointments = appointments; _settings = settings;
+        _appointments = appointments; _settings = settings; _availability = availability;
     }
 
-    /// <summary>Validates open hours and overlap (excluding self), then updates StartsAt and Duration.</summary>
+    /// <summary>Validates open hours, doctor availability and overlap (excluding self), then updates StartsAt and Duration.</summary>
     /// <param name="request">Reschedule data.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns><see cref="Unit.Value"/>.</returns>
@@ -44,6 +48,11 @@ public class RescheduleAppointmentCommandHandler : ICommandHandler<RescheduleApp
         var closesAt  = request.StartsAt.Date.Add(clinic.CloseTime.ToTimeSpan());
         if (startTime < clinic.OpenTime || request.StartsAt.AddMinutes(request.DurationMinutes) > closesAt)
             throw new ConflictException("The appointment falls outside clinic open hours.");
+
+        var periods = await _availability.GetWorkingPeriodsAsync(appointment.DoctorId, cancellationToken);
+        var timeOff = await _availability.GetTimeOffAsync(
+            appointment.DoctorId, request.StartsAt, request.StartsAt.AddMinutes(request.DurationMinutes), cancellationToken);
+        DoctorAvailabilityPolicy.EnsureAvailable(request.StartsAt, request.DurationMinutes, periods, timeOff);
 
         var date     = DateOnly.FromDateTime(request.StartsAt);
         var existing = await _appointments.GetByDoctorAndDateAsync(appointment.DoctorId, date, cancellationToken);

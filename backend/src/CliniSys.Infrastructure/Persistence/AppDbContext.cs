@@ -15,6 +15,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<ClinicSettings> ClinicSettings => Set<ClinicSettings>();
     public DbSet<HealthPlan> HealthPlans => Set<HealthPlan>();
+    public DbSet<DoctorWorkingPeriod> DoctorWorkingPeriods => Set<DoctorWorkingPeriod>();
+    public DbSet<DoctorTimeOff> DoctorTimeOff => Set<DoctorTimeOff>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -38,6 +40,13 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
              .HasForeignKey(p => p.HealthPlanId).OnDelete(DeleteBehavior.Restrict);
         });
 
+        // Npgsql rejects DateTime.Kind != Utc for "timestamp with time zone" columns; incoming
+        // wall-clock values arrive with Kind=Unspecified (no offset in the request JSON), so stamp
+        // Kind=Utc without shifting the value before it reaches SaveChangesAsync.
+        var utcKind = new ValueConverter<DateTime, DateTime>(
+            v => v.Kind == DateTimeKind.Utc ? v : DateTime.SpecifyKind(v, DateTimeKind.Utc),
+            v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
         builder.Entity<Appointment>(e =>
         {
             e.HasKey(a => a.Id);
@@ -46,14 +55,27 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             e.HasOne(a => a.Doctor).WithMany()
              .HasForeignKey(a => a.DoctorId).OnDelete(DeleteBehavior.Restrict);
 
-            // Npgsql rejects DateTime.Kind != Utc for "timestamp with time zone" columns; incoming
-            // StartsAt values arrive with Kind=Unspecified (no offset in the request JSON), so stamp
-            // Kind=Utc without shifting the wall-clock value before it reaches SaveChangesAsync.
-            var utcKind = new ValueConverter<DateTime, DateTime>(
-                v => v.Kind == DateTimeKind.Utc ? v : DateTime.SpecifyKind(v, DateTimeKind.Utc),
-                v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
             e.Property(a => a.StartsAt).HasConversion(utcKind);
             e.Property(a => a.CreatedAt).HasConversion(utcKind);
+        });
+
+        builder.Entity<DoctorWorkingPeriod>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.HasIndex(p => p.DoctorId);
+            e.HasOne<Doctor>().WithMany()
+             .HasForeignKey(p => p.DoctorId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<DoctorTimeOff>(e =>
+        {
+            e.HasKey(t => t.Id);
+            e.HasIndex(t => new { t.DoctorId, t.StartsAt });
+            e.HasOne<Doctor>().WithMany()
+             .HasForeignKey(t => t.DoctorId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(t => t.StartsAt).HasConversion(utcKind);
+            e.Property(t => t.EndsAt).HasConversion(utcKind);
+            e.Property(t => t.Reason).HasMaxLength(200);
         });
 
         builder.Entity<ClinicSettings>(e =>

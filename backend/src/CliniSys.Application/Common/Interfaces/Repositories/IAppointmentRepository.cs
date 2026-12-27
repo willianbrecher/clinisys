@@ -13,6 +13,14 @@ public interface IAppointmentRepository : IRepository<Appointment>
     /// <param name="ct">Cancellation token.</param>
     Task<List<Appointment>> GetByDoctorAndDateAsync(Guid doctorId, DateOnly date, CancellationToken ct = default);
 
+    /// <summary>Returns a doctor's scheduled and confirmed appointments overlapping a range (includes Patient).</summary>
+    /// <param name="doctorId">Doctor identifier.</param>
+    /// <param name="from">Range start.</param>
+    /// <param name="to">Range end (exclusive).</param>
+    /// <param name="ct">Cancellation token.</param>
+    Task<List<Appointment>> GetActiveByDoctorInRangeAsync(
+        Guid doctorId, DateTime from, DateTime to, CancellationToken ct = default);
+
     /// <summary>
     /// Returns a paginated list of appointments. When both <paramref name="startDate"/> and
     /// <paramref name="endDate"/> are provided, pagination is ignored and all matching records are returned.

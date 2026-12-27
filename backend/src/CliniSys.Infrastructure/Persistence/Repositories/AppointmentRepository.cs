@@ -22,6 +22,21 @@ internal class AppointmentRepository : Repository<Appointment>, IAppointmentRepo
             .ToListAsync(ct);
     }
 
+    public async Task<List<Appointment>> GetActiveByDoctorInRangeAsync(
+        Guid doctorId, DateTime from, DateTime to, CancellationToken ct = default)
+    {
+        // Appointments last at most 480 minutes, so any that overlap the range start after this.
+        var earliestStart = from.AddMinutes(-480);
+        var candidates = await _set
+            .Include(a => a.Patient)
+            .Where(a => a.DoctorId == doctorId
+                     && (a.Status == AppointmentStatus.Scheduled || a.Status == AppointmentStatus.Confirmed)
+                     && a.StartsAt > earliestStart && a.StartsAt < to)
+            .OrderBy(a => a.StartsAt)
+            .ToListAsync(ct);
+        return candidates.Where(a => a.StartsAt.AddMinutes(a.DurationMinutes) > from).ToList();
+    }
+
     public async Task<PagedResult<Appointment>> GetPagedAsync(
         Guid? doctorId, Guid? patientId, DateOnly? date,
         DateTime? startDate, DateTime? endDate, AppointmentStatus? status,

@@ -103,4 +103,28 @@ public static class Builders
         user ??= User();
         return new() { Id = id ?? Guid.NewGuid(), UserId = user.Id, User = user, Specialty = specialty };
     }
+
+    public static DoctorWorkingPeriod WorkingPeriod(
+        Guid? doctorId = null, DayOfWeek dayOfWeek = DayOfWeek.Monday,
+        TimeOnly? startTime = null, TimeOnly? endTime = null) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            DoctorId = doctorId ?? Guid.NewGuid(),
+            DayOfWeek = dayOfWeek,
+            StartTime = startTime ?? new TimeOnly(8, 0),
+            EndTime = endTime ?? new TimeOnly(18, 0),
+        };
+
+    public static DoctorTimeOff TimeOff(
+        Guid? id = null, Guid? doctorId = null, DateTime? startsAt = null, DateTime? endsAt = null,
+        string? reason = null) =>
+        new()
+        {
+            Id = id ?? Guid.NewGuid(),
+            DoctorId = doctorId ?? Guid.NewGuid(),
+            StartsAt = startsAt ?? FutureStart.Date,
+            EndsAt = endsAt ?? FutureStart.Date.AddDays(1),
+            Reason = reason,
+        };
 }
