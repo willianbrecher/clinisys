@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { useNavigate, useOutlet, Outlet } from "react-router-dom";
+import { useLocation, useNavigate, useOutlet, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { getDoctors } from "@/api/doctors";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import type { DoctorModel, PagedResult } from "@/api/types";
 export function DoctorsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const outlet = useOutlet();
   const { role } = useAuth();
   const [data, setData] = useState<PagedResult<DoctorModel> | null>(null);
@@ -50,9 +51,14 @@ export function DoctorsPage() {
                 <TableCell>{d.email ?? "—"}</TableCell>
                 <TableCell>{d.specialty}</TableCell>
                 <TableCell>
-                  <Button size="sm" variant="outline" onClick={() => openDoctor(d.id)}>
-                    {role === "Admin" ? t("doctors.editSpecialty") : t("common.view")}
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => openDoctor(d.id)}>
+                      {role === "Admin" ? t("doctors.editSpecialty") : t("common.view")}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => navigate(`/doctors/${d.id}/availability`)}>
+                      {t("availability.title")}
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -68,6 +74,9 @@ export function DoctorsPage() {
             <Button size="sm" variant="outline" className="w-full mt-1" onClick={() => openDoctor(d.id)}>
               {role === "Admin" ? t("doctors.editSpecialty") : t("common.view")}
             </Button>
+            <Button size="sm" variant="outline" className="w-full" onClick={() => navigate(`/doctors/${d.id}/availability`)}>
+              {t("availability.title")}
+            </Button>
           </div>
         ))}
       </div>
@@ -81,7 +90,7 @@ export function DoctorsPage() {
       )}
 
       <Dialog open={!!outlet} onOpenChange={(open) => { if (!open) close(); }}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className={pathname.endsWith("/availability") ? "max-w-2xl max-h-[90vh] overflow-y-auto" : "max-w-sm"}>
           <Outlet context={{ onClose: close, onSaved: load }} />
         </DialogContent>
       </Dialog>

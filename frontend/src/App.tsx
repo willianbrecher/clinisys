@@ -7,6 +7,7 @@ import { PatientsPage } from "@/features/patients/PatientsPage";
 import { PatientFormContent } from "@/features/patients/PatientFormContent";
 import { DoctorsPage } from "@/features/doctors/DoctorsPage";
 import { DoctorFormContent } from "@/features/doctors/DoctorFormContent";
+import { DoctorAvailabilityContent } from "@/features/doctors/DoctorAvailabilityContent";
 import { HealthPlansPage } from "@/features/healthPlans/HealthPlansPage";
 import { HealthPlanFormContent } from "@/features/healthPlans/HealthPlanFormContent";
 import { AppointmentsPage } from "@/features/appointments/AppointmentsPage";
@@ -34,6 +35,7 @@ export default function App() {
           element={<ProtectedRoute allowedRoles={["Admin","Staff"]}><DoctorsPage /></ProtectedRoute>}>
           <Route path=":id/edit"   element={<DoctorFormContent />} />
           <Route path=":id/detail" element={<DoctorFormContent />} />
+          <Route path=":id/availability" element={<DoctorAvailabilityContent />} />
         </Route>
 
         <Route path="health-plans"

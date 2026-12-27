@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate, useOutlet, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import FullCalendar from "@fullcalendar/react";
@@ -14,8 +14,11 @@ import { Plus, List, CalendarDays } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getAppointments } from "@/api/appointments";
 import { getClinicSettings } from "@/api/clinicSettings";
+import { getDoctorAvailability } from "@/api/doctorAvailability";
+import { getDoctors } from "@/api/doctors";
 import { deriveOpenDays, isWithinOpenHours } from "./clinicHours";
-import type { AppointmentModel, ClinicSettingsModel } from "@/api/types";
+import { coversWholeDays, findAvailabilityProblem, isUnavailableAllDay } from "./doctorAvailability";
+import type { AppointmentModel, ClinicSettingsModel, DoctorAvailabilityModel, DoctorModel, TimeOffModel } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { toLocalDateString } from "@/lib/date";
 
@@ -28,6 +31,22 @@ const STATUS_COLORS: Record<string, string> = {
   Cancelled: "#ef4444",
   NoShow: "#f59e0b",
 };
+
+const TIME_OFF_COLOR = "#64748b";
+
+function toBackgroundEvent(timeOff: TimeOffModel, fallbackTitle: string): EventInput {
+  // Month view only shades background events that are marked as all-day.
+  const allDay = coversWholeDays(timeOff);
+  return {
+    id: timeOff.id,
+    title: timeOff.reason || fallbackTitle,
+    start: allDay ? timeOff.startsAt.slice(0, 10) : timeOff.startsAt,
+    end: allDay ? timeOff.endsAt.slice(0, 10) : timeOff.endsAt,
+    allDay,
+    display: "background",
+    backgroundColor: TIME_OFF_COLOR,
+  };
+}
 
 // The backend stores/compares appointment times as naive wall-clock values (matching the
 // datetime-local inputs used to create them), so calendar range queries must use the same
@@ -50,29 +69,56 @@ export function AppointmentsPage() {
   const [listTotal, setListTotal] = useState(0);
   const [settings, setSettings] = useState<ClinicSettingsModel | null>(null);
   const [calendarKey, setCalendarKey] = useState(0);
+  const [doctors, setDoctors] = useState<DoctorModel[]>([]);
+  const [doctorFilter, setDoctorFilter] = useState("");
+  const [loadedAvailability, setLoadedAvailability] =
+    useState<{ doctorId: string; data: DoctorAvailabilityModel } | null>(null);
+  const latestListRequest = useRef(0);
+  const latestCalendarRequest = useRef(0);
+
+  const viewedDoctorId = role === "Doctor" ? doctorId : doctorFilter || undefined;
+  const availability = loadedAvailability?.doctorId === viewedDoctorId ? loadedAvailability?.data ?? null : null;
+  const timeOffTitle = t("availability.timeOff");
 
   useEffect(() => {
     getClinicSettings().then(setSettings).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (role === "Doctor") return;
+    getDoctors({ pageSize: 100 }).then((r) => setDoctors(r.items)).catch(() => {});
+  }, [role]);
+
   const loadList = useCallback(() => {
-    getAppointments({
-      doctorId: role === "Doctor" ? doctorId : undefined,
-      page: listPage, pageSize: 20,
-    }).then((r) => { setData(r.items); setListTotal(r.totalPages); }).catch(() => {});
-  }, [role, doctorId, listPage]);
+    const request = ++latestListRequest.current;
+    getAppointments({ doctorId: viewedDoctorId, page: listPage, pageSize: 20 }).then((r) => {
+      if (request !== latestListRequest.current) return;
+      setData(r.items);
+      setListTotal(r.totalPages);
+    }).catch(() => {});
+  }, [viewedDoctorId, listPage]);
 
   const loadCalendar = useCallback((start: string, end: string) => {
     return getAppointments({
-      doctorId: role === "Doctor" ? doctorId : undefined,
+      doctorId: viewedDoctorId,
       startDate: start, endDate: end, pageSize: 200,
     }).then((r) => r.items).catch(() => [] as AppointmentModel[]);
-  }, [role, doctorId]);
+  }, [viewedDoctorId]);
 
   const handleCalendarEvents = useCallback(
     (info: EventSourceFuncArg, successCb: (events: EventInput[]) => void) => {
-      loadCalendar(toNaiveLocalIso(info.start), toNaiveLocalIso(info.end)).then((items) => {
-        successCb(items.map((a) => ({
+      const start = toNaiveLocalIso(info.start);
+      const end = toNaiveLocalIso(info.end);
+      const request = ++latestCalendarRequest.current;
+      Promise.all([
+        loadCalendar(start, end),
+        viewedDoctorId ? getDoctorAvailability(viewedDoctorId, start, end).catch(() => null) : null,
+      ]).then(([items, loaded]) => {
+        if (request === latestCalendarRequest.current) {
+          setLoadedAvailability(viewedDoctorId && loaded ? { doctorId: viewedDoctorId, data: loaded } : null);
+        }
+        const timeOff = (loaded?.timeOff ?? []).map((o) => toBackgroundEvent(o, timeOffTitle));
+        successCb([...timeOff, ...items.map((a) => ({
           id: a.id,
           title: `${a.patientName} (${a.doctorName})`,
           start: a.startsAt,
@@ -80,10 +126,10 @@ export function AppointmentsPage() {
           backgroundColor: STATUS_COLORS[a.status],
           borderColor: STATUS_COLORS[a.status],
           extendedProps: { appointment: a },
-        })));
+        }))]);
       });
     },
-    [loadCalendar],
+    [loadCalendar, viewedDoctorId, timeOffTitle],
   );
 
   useEffect(() => { if (tab === "list") loadList(); }, [tab, loadList]);
@@ -108,6 +154,10 @@ export function AppointmentsPage() {
   const slotMinTime = settings ? settings.openTime : "08:00:00";
   const slotMaxTime = settings ? settings.closeTime : "18:00:00";
 
+  const businessHours = availability?.workingPeriods.length
+    ? availability.workingPeriods.map((p) => ({ daysOfWeek: [p.dayOfWeek], startTime: p.startTime, endTime: p.endTime }))
+    : { daysOfWeek: openDays, startTime: slotMinTime, endTime: slotMaxTime };
+
   const todayStr = toLocalDateString(new Date());
 
   const isPastClick = (date: Date, allDay: boolean) => {
@@ -130,11 +180,23 @@ export function AppointmentsPage() {
           <Button variant={tab === "calendar" ? "default" : "outline"} size="sm" onClick={() => setTab("calendar")}>
             <CalendarDays className="mr-1 h-4 w-4" />{t("appointments.calendarView")}
           </Button>
-          <Button size="sm" onClick={() => navigate("/appointments/new")}>
+          <Button size="sm" onClick={() => navigate("/appointments/new", { state: { defaultDoctorId: viewedDoctorId } })}>
             <Plus className="mr-1 h-4 w-4" />{t("appointments.new")}
           </Button>
         </div>
       </div>
+
+      {role !== "Doctor" && (
+        <select
+          aria-label={t("appointments.doctor")}
+          className="w-full rounded border bg-background px-3 py-2 text-sm sm:w-64"
+          value={doctorFilter}
+          onChange={(e) => { setDoctorFilter(e.target.value); setListPage(1); }}
+        >
+          <option value="">{t("availability.allDoctors")}</option>
+          {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
+        </select>
+      )}
 
       {tab === "list" && (
         <>
@@ -202,7 +264,7 @@ export function AppointmentsPage() {
       )}
 
       {tab === "calendar" && (
-        <div className="[&_.fc]:text-sm">
+        <div className="[--fc-bg-event-opacity:0.6] [&_.fc-bg-event_.fc-event-title]:opacity-100 [&_.fc]:text-sm">
           <FullCalendar
             key={calendarKey}
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -216,7 +278,7 @@ export function AppointmentsPage() {
             locales={[esLocale, ptBrLocale]}
             locale={fcLocale}
             validRange={{ start: todayStr }}
-            businessHours={{ daysOfWeek: openDays, startTime: slotMinTime, endTime: slotMaxTime }}
+            businessHours={businessHours}
             slotMinTime={slotMinTime}
             slotMaxTime={slotMaxTime}
             hiddenDays={[0, 1, 2, 3, 4, 5, 6].filter((d) => !openDays.includes(d))}
@@ -226,14 +288,19 @@ export function AppointmentsPage() {
               if (isPastClick(info.date, info.allDay)) return;
               if (info.allDay) {
                 if (!openDays.includes(info.date.getDay())) return;
-              } else if (!isWithinOpenHours(info.dateStr.slice(0, 16), 0, settings)) {
+                if (isUnavailableAllDay(info.dateStr, availability)) return;
+              } else if (!isWithinOpenHours(info.dateStr.slice(0, 16), 0, settings)
+                  // At least a minute long, so the slot starting exactly when a period ends is blocked.
+                  || findAvailabilityProblem(info.dateStr.slice(0, 16), 1, availability)) {
                 return;
               }
-              navigate("/appointments/new", { state: { defaultStartsAt: info.dateStr } });
+              navigate("/appointments/new", {
+                state: { defaultStartsAt: info.dateStr, defaultDoctorId: viewedDoctorId },
+              });
             }}
             eventClick={(info) => {
-              const appt = info.event.extendedProps.appointment as AppointmentModel;
-              openAppointment(appt);
+              const appt = info.event.extendedProps.appointment as AppointmentModel | undefined;
+              if (appt) openAppointment(appt);
             }}
             events={handleCalendarEvents}
             height="auto"
