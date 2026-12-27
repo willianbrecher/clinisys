@@ -47,7 +47,8 @@ export default function App() {
         </Route>
 
         <Route path="appointments" element={<AppointmentsPage />}>
-          <Route path="new"        element={<AppointmentFormContent />} />
+          <Route path="new"
+            element={<ProtectedRoute allowedRoles={["Admin","Staff"]}><AppointmentFormContent /></ProtectedRoute>} />
           <Route path=":id/edit"   element={<AppointmentFormContent />} />
           <Route path=":id/detail" element={<AppointmentFormContent />} />
         </Route>
