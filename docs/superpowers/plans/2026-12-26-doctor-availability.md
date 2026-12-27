@@ -51,7 +51,7 @@ FullCalendar (Task 2).
 - Modify: `CreateAppointmentCommandHandler.cs`, `RescheduleAppointmentCommandHandler.cs`
 - Tests: `backend/test/CliniSys.Application.Tests/{DoctorAvailability,Appointments,TestSupport}/`
 
-- [ ] **Step 1: Entities and EF configuration**
+- [x] **Step 1: Entities and EF configuration**
 
 Add both entities from spec §5.1. In `AppDbContext`, add the two `DbSet`s, move the `utcKind`
 converter above the `Appointment` block so both blocks share it, and configure:
@@ -75,7 +75,7 @@ builder.Entity<DoctorTimeOff>(e =>
 });
 ```
 
-- [ ] **Step 2: Policy, tests first**
+- [x] **Step 2: Policy, tests first**
 
 Write `DoctorAvailabilityPolicyTests` with the cases in spec §7, see them fail, then add:
 
@@ -102,7 +102,7 @@ public static class DoctorAvailabilityPolicy
 }
 ```
 
-- [ ] **Step 3: Repositories**
+- [x] **Step 3: Repositories**
 
 `IDoctorAvailabilityRepository`, registered in `DependencyInjection.cs`:
 
@@ -125,7 +125,7 @@ Add `GetActiveByDoctorInRangeAsync` to the appointment repository. Appointments 
 minutes, so query from `from.AddMinutes(-480)` to `to`, then filter on the exact end time in memory.
 This avoids depending on SQL translation of a per-row `AddMinutes`.
 
-- [ ] **Step 4: Enforce the policy when booking**
+- [x] **Step 4: Enforce the policy when booking**
 
 Inject `IDoctorAvailabilityRepository` into both appointment handlers. After the clinic-hours check
 and before the overlap check:
@@ -139,7 +139,7 @@ DoctorAvailabilityPolicy.EnsureAvailable(startsAt, durationMinutes, periods, tim
 Reschedule uses `appointment.DoctorId`. Update both test fixtures so the substitute returns empty
 lists by default. Then add a rejection test per rule, asserting that `SaveChangesAsync` isn't called.
 
-- [ ] **Step 5: Commands and queries**
+- [x] **Step 5: Commands and queries**
 
 | Type | Input | Result |
 |---|---|---|
@@ -165,7 +165,7 @@ public record AffectedAppointmentModel(Guid Id, string PatientName, string Start
 - Validators follow spec §5.5 and must report a malformed time as a validation error, not throw.
 - Limit both query ranges to 366 days, with the start before the end.
 
-- [ ] **Step 6: Controller**
+- [x] **Step 6: Controller**
 
 Add the five endpoints in spec §5.4. Class-level `[Authorize]`; `Admin,Staff` on everything except
 the availability `GET`, which adds:
@@ -176,7 +176,7 @@ if (User.FindFirstValue("role") == "Doctor"
     return Forbid();
 ```
 
-- [ ] **Step 7: Migration**
+- [x] **Step 7: Migration**
 
 From `backend/src/CliniSys.Infrastructure`:
 
@@ -186,7 +186,7 @@ dotnet ef migrations add AddDoctorAvailability --startup-project ../CliniSys.Api
 
 Check that it only creates the two tables with their indexes and foreign keys.
 
-- [ ] **Step 8: Verify**
+- [x] **Step 8: Verify**
 
 Run from `backend/`. On a machine with only a newer .NET runtime, prefix with
 `DOTNET_ROLL_FORWARD=Major`:
@@ -204,7 +204,7 @@ Then, against a local PostgreSQL:
 - A Doctor gets 200 for their own availability, and 403 for another doctor's and for every write.
 - Replacing the week twice leaves only the second version.
 
-- [ ] **Step 9: Open the backend PR**
+- [x] **Step 9: Open the backend PR** ([#81](https://github.com/willianbrecher/clinisys/pull/81))
 
 ---
 
@@ -220,11 +220,11 @@ Then, against a local PostgreSQL:
 - Modify: `features/appointments/{AppointmentsPage,AppointmentFormContent}.tsx`, `appointment.schema.ts`
 - Modify: `locales/{en-US,pt-BR,es-ES}/translation.json`
 
-- [ ] **Step 1: API layer**
+- [x] **Step 1: API layer**
 
 Add the types matching Task 1's models and one function per endpoint.
 
-- [ ] **Step 2: Availability rules**
+- [x] **Step 2: Availability rules**
 
 In `features/appointments/doctorAvailability.ts`, next to `clinicHours.ts`:
 
@@ -238,7 +238,7 @@ export function findAvailabilityProblem(
 
 It mirrors `DoctorAvailabilityPolicy`, and returns `null` when availability hasn't loaded.
 
-- [ ] **Step 3: Availability screen**
+- [x] **Step 3: Availability screen**
 
 - Add the `:id/availability` route under `doctors` in `App.tsx`, and an **Availability** button in
   both the table and the mobile cards.
@@ -250,7 +250,7 @@ It mirrors `DoctorAvailabilityPolicy`, and returns `null` when availability hasn
 - Before creating time off, call the affected endpoint and show the confirmation from spec §6.1.
   Use the existing dialog component, not `window.confirm`.
 
-- [ ] **Step 4: Appointment form**
+- [x] **Step 4: Appointment form**
 
 - Doctor to check: `appointment?.doctorId` when editing, otherwise the watched `doctorId`.
 - Fetch availability for the selected date when the doctor or date changes. Use an `active` flag in
@@ -260,7 +260,7 @@ It mirrors `DoctorAvailabilityPolicy`, and returns `null` when availability hasn
 - Show that day's working hours under the date field.
 - Use `state.defaultDoctorId` when creating. Keep the reset gated on `optionsLoaded` (#33).
 
-- [ ] **Step 5: Calendar**
+- [x] **Step 5: Calendar**
 
 - Add the doctor filter above the calendar for Admin and Staff. It also applies to the list view, and
   changing it returns the list to page 1.
@@ -273,11 +273,11 @@ It mirrors `DoctorAvailabilityPolicy`, and returns `null` when availability hasn
   time, so only block it when the doctor doesn't work that weekday or is off all day.
 - `eventClick` ignores background events, which have no `appointment`.
 
-- [ ] **Step 6: Locales**
+- [x] **Step 6: Locales**
 
 Add the `availability` section to the three bundles, with identical keys.
 
-- [ ] **Step 7: Verify**
+- [x] **Step 7: Verify**
 
 ```bash
 npm run lint
@@ -298,11 +298,11 @@ With the browser set to a UTC-3 time zone:
 - Watch the network panel on the calendar: no repeated requests while idle (#23).
 - Check the three languages, and the availability screen at mobile width.
 
-- [ ] **Step 8: Open the frontend PR**
+- [x] **Step 8: Open the frontend PR** ([#82](https://github.com/willianbrecher/clinisys/pull/82))
 
 ---
 
 ## Closing
 
-- [ ] Close #68 by hand after the three PRs merge.
-- [ ] Update the spec's status and this plan's checkboxes, and add any deviation to the spec.
+- [x] Close #68 by hand after the three PRs merge.
+- [x] Update the spec's status and this plan's checkboxes, and add any deviation to the spec.

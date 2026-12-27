@@ -1,7 +1,7 @@
 # CliniSys — Per-Doctor Availability and Time Off Spec
 
 Date: 2026-12-26
-Status: Approved 2026-12-26 — not yet implemented
+Status: Shipped — PRs [#80](https://github.com/willianbrecher/clinisys/pull/80) (docs), [#81](https://github.com/willianbrecher/clinisys/pull/81) (backend) and [#82](https://github.com/willianbrecher/clinisys/pull/82) (frontend), all merged by 2026-12-27
 Plan: [2026-12-26-doctor-availability.md](../plans/2026-12-26-doctor-availability.md)
 Issue: [#68](https://github.com/willianbrecher/clinisys/issues/68)
 
@@ -238,3 +238,11 @@ appear three hours away from the working hours they belong to.
 | Frontend | Availability screen, appointment form and calendar |
 
 All use `Refs #68`. The backend PR lands before the frontend one.
+
+## 11. Differences from the plan
+
+- **Calendar (§6.3):** availability is loaded together with the calendar's events instead of in
+  `datesSet`, so both always cover the same range.
+- **Appointment form (§6.2):** the date is also revalidated when the time or duration changes, so an
+  unavailable time is flagged before saving.
+- **Availability screen (§6.1):** split into two components, one for the schedule and one for time off.
