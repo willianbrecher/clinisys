@@ -25,7 +25,7 @@ public class RescheduleAppointmentCommandHandler : ICommandHandler<RescheduleApp
         _appointments = appointments; _settings = settings; _availability = availability;
     }
 
-    /// <summary>Validates open hours, doctor availability and overlap (excluding self), then updates StartsAt and Duration.</summary>
+    /// <summary>Validates open hours, doctor availability and overlap (excluding self), then updates StartsAt, Duration and Notes.</summary>
     /// <param name="request">Reschedule data.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns><see cref="Unit.Value"/>.</returns>
@@ -67,6 +67,7 @@ public class RescheduleAppointmentCommandHandler : ICommandHandler<RescheduleApp
 
         appointment.StartsAt        = request.StartsAt;
         appointment.DurationMinutes = request.DurationMinutes;
+        appointment.Notes           = request.Notes ?? appointment.Notes;
         _appointments.Update(appointment);
         await _appointments.SaveChangesAsync(cancellationToken);
         return Unit.Value;

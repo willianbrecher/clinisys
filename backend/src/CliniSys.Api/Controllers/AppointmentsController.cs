@@ -66,14 +66,15 @@ public class AppointmentsController : ControllerBase
 
     /// <summary>Reschedules an existing appointment. Staff/Admin only.</summary>
     /// <param name="id">Appointment identifier.</param>
-    /// <param name="request">New time and duration.</param>
+    /// <param name="request">New time, duration and notes.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>No content.</returns>
     [HttpPut("{id:guid}"), Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> Reschedule(
         [FromRoute] Guid id, [FromBody] RescheduleAppointmentRequest request, CancellationToken ct)
     {
-        await _mediator.Send(new RescheduleAppointmentCommand(id, request.StartsAt, request.DurationMinutes), ct);
+        await _mediator.Send(new RescheduleAppointmentCommand(
+            id, request.StartsAt, request.DurationMinutes, request.Notes), ct);
         return NoContent();
     }
 

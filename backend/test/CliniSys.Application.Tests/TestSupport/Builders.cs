@@ -23,8 +23,8 @@ public static class Builders
             startsAt ?? FutureStart, durationMinutes, notes);
 
     public static RescheduleAppointmentCommand RescheduleAppointmentCommand(
-        Guid? id = null, DateTime? startsAt = null, int durationMinutes = 30) =>
-        new(id ?? Guid.NewGuid(), startsAt ?? FutureStart, durationMinutes);
+        Guid? id = null, DateTime? startsAt = null, int durationMinutes = 30, string? notes = null) =>
+        new(id ?? Guid.NewGuid(), startsAt ?? FutureStart, durationMinutes, notes);
 
     public static CreatePatientCommand CreatePatientCommand(
         string fullName = "Ana Lima", DateOnly? dateOfBirth = null, string phone = "+55 11 90000-0000",
