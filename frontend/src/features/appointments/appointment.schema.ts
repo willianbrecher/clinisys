@@ -7,8 +7,8 @@ export function buildAppointmentSchema(
   clinicSettings: ClinicSettingsModel | null, availability: DoctorAvailabilityModel | null,
 ) {
   return yup.object({
-    patientId: yup.string().uuid().required("Patient is required"),
-    doctorId: yup.string().uuid().required("Doctor is required"),
+    patientId: yup.string().required("Patient is required").uuid(),
+    doctorId: yup.string().required("Doctor is required").uuid(),
     startsAt: yup.string().required("Start date/time is required")
       .test("future", "Start date/time must be in the future",
         (value) => !value || new Date(value) > new Date())

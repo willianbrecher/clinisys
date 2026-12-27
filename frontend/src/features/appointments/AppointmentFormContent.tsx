@@ -9,16 +9,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { getPatients } from "@/api/patients";
 import { getDoctors } from "@/api/doctors";
 import { getAppointmentTypes } from "@/api/appointmentTypes";
 import { getClinicSettings } from "@/api/clinicSettings";
 import { getDoctorAvailability } from "@/api/doctorAvailability";
 import { createAppointment, rescheduleAppointment, updateAppointmentStatus } from "@/api/appointments";
+import { PatientSearch } from "./PatientSearch";
 import { buildAppointmentSchema, statusSchema, type AppointmentFormData, type StatusFormData } from "./appointment.schema";
 import { findAvailabilityProblem, periodsOn } from "./doctorAvailability";
 import type {
-  AppointmentModel, PatientModel, DoctorModel, AppointmentStatus, ClinicSettingsModel, DoctorAvailabilityModel,
+  AppointmentModel, DoctorModel, AppointmentStatus, ClinicSettingsModel, DoctorAvailabilityModel,
   AppointmentTypeModel,
 } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
@@ -39,7 +39,6 @@ export function AppointmentFormContent() {
   const defaultDoctorId: string | undefined = state?.defaultDoctorId;
   const isEdit = !!id;
 
-  const [patients, setPatients] = useState<PatientModel[]>([]);
   const [doctors, setDoctors] = useState<DoctorModel[]>([]);
   const [types, setTypes] = useState<AppointmentTypeModel[]>([]);
   const [optionsLoaded, setOptionsLoaded] = useState(false);
@@ -50,7 +49,7 @@ export function AppointmentFormContent() {
   const appointmentSchema = useMemo(
     () => buildAppointmentSchema(clinicSettings, availability), [clinicSettings, availability]);
 
-  const { register, handleSubmit, reset, watch, setValue, trigger, getFieldState, formState: { errors, isSubmitting } } = useForm<AppointmentFormData>({
+  const { register, control, handleSubmit, reset, watch, getValues, setValue, trigger, getFieldState, formState: { errors, isSubmitting } } = useForm<AppointmentFormData>({
     resolver: yupResolver(appointmentSchema) as unknown as Resolver<AppointmentFormData>,
   });
 
@@ -66,10 +65,7 @@ export function AppointmentFormContent() {
     ? periodsOn(availability.workingPeriods, new Date(`${startsAtDate}T00:00:00`).getDay())
     : [];
 
-  // The lists leave out inactive people and stop at 100, and doctors can't read patients.
-  const patientOptions: Pick<PatientModel, "id" | "fullName">[] = appointment
-    ? [{ id: appointment.patientId, fullName: appointment.patientName }]
-    : patients;
+  // The list leaves out inactive doctors and stops at 100.
   const doctorOptions: Pick<DoctorModel, "id" | "fullName">[] = appointment
     ? [{ id: appointment.doctorId, fullName: appointment.doctorName }]
     : doctors.filter((d) => role !== "Doctor" || d.id === doctorId);
@@ -95,10 +91,7 @@ export function AppointmentFormContent() {
   useEffect(() => {
     const requests = [getAppointmentTypes().then(setTypes).catch(() => {})];
     if (!appointment) {
-      requests.push(
-        getPatients({ pageSize: 100 }).then((r) => setPatients(r.items)).catch(() => {}),
-        getDoctors({ pageSize: 100 }).then((r) => setDoctors(r.items)).catch(() => {}),
-      );
+      requests.push(getDoctors({ pageSize: 100 }).then((r) => setDoctors(r.items)).catch(() => {}));
     }
     Promise.all(requests).finally(() => setOptionsLoaded(true));
   }, [appointment]);
@@ -119,9 +112,9 @@ export function AppointmentFormContent() {
         appointmentTypeId: appointment.appointmentTypeId ?? "",
       });
     } else {
-      reset({ doctorId: defaultDoctorId ?? "", startsAt: defaultStartsAt?.slice(0, 16) ?? "", durationMinutes: 30, appointmentTypeId: "" });
+      reset({ patientId: getValues("patientId") ?? "", doctorId: defaultDoctorId ?? "", startsAt: defaultStartsAt?.slice(0, 16) ?? "", durationMinutes: 30, appointmentTypeId: "" });
     }
-  }, [optionsLoaded, appointment, defaultStartsAt, defaultDoctorId, reset]);
+  }, [optionsLoaded, appointment, defaultStartsAt, defaultDoctorId, reset, getValues]);
 
   useEffect(() => {
     if (isDetail || !checkedDoctorId || !startsAtDate) return;
@@ -184,15 +177,10 @@ export function AppointmentFormContent() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label>{t("appointments.patient")}</Label>
-          <select
-            className="border rounded px-3 py-2 text-sm bg-background"
-            {...register("patientId")}
-            disabled={isEdit || isDetail}
-          >
-            <option value="">{t("common.select")}</option>
-            {patientOptions.map((p) => <option key={p.id} value={p.id}>{p.fullName}</option>)}
-          </select>
+          <Label htmlFor="appointment-patient">{t("appointments.patient")}</Label>
+          {isEdit
+            ? <Input id="appointment-patient" value={appointment?.patientName ?? ""} disabled />
+            : <PatientSearch id="appointment-patient" control={control} />}
           {errors.patientId && <p className="text-xs text-destructive">{errors.patientId.message}</p>}
         </div>
 
