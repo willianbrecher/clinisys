@@ -27,6 +27,14 @@ public class Appointment
     public int DurationMinutes { get; set; }
     /// <summary>Current lifecycle status.</summary>
     public AppointmentStatus Status { get; set; } = AppointmentStatus.Scheduled;
+    /// <summary>UTC instant when the patient checked in.</summary>
+    public DateTime? ArrivedAt { get; set; }
+    /// <summary>UTC instant when the visit started.</summary>
+    public DateTime? VisitStartedAt { get; set; }
+    /// <summary>UTC instant when a visit that was started ended.</summary>
+    public DateTime? VisitEndedAt { get; set; }
+    /// <summary>Status that undoing the check-in, or a start without check-in, goes back to.</summary>
+    public AppointmentStatus? StatusBeforeVisit { get; set; }
     /// <summary>Optional appointment notes.</summary>
     public string? Notes { get; set; }
     /// <summary>UTC timestamp when created.</summary>

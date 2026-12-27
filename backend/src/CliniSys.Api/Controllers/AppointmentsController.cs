@@ -2,8 +2,10 @@ using System.Security.Claims;
 using CliniSys.Api.Requests.Appointments;
 using CliniSys.Application.Commands.Appointments.CreateAppointment;
 using CliniSys.Application.Commands.Appointments.RescheduleAppointment;
+using CliniSys.Application.Commands.Appointments.UndoAppointmentStatus;
 using CliniSys.Application.Commands.Appointments.UpdateAppointmentStatus;
 using CliniSys.Application.Queries.Appointments.GetAppointments;
+using CliniSys.Application.Queries.Appointments.GetWaitingRoom;
 using CliniSys.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -52,6 +54,16 @@ public class AppointmentsController : ControllerBase
             doctorId, patientId, date, startDate, endDate, status, page, pageSize, appointmentTypeId), ct));
     }
 
+    /// <summary>Returns the patients waiting or being seen today. Doctors only see their own.</summary>
+    /// <param name="doctorId">Optional doctor filter for Admin and Staff.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The clinic's current date and its waiting room.</returns>
+    [HttpGet("waiting-room")]
+    public async Task<IActionResult> GetWaitingRoom([FromQuery] Guid? doctorId, CancellationToken ct) =>
+        TryGetActingDoctorId(out var actingDoctorId)
+            ? Ok(await _mediator.Send(new GetWaitingRoomQuery(actingDoctorId ?? doctorId), ct))
+            : Forbid();
+
     /// <summary>Schedules a new appointment. Staff/Admin only.</summary>
     /// <param name="request">Appointment data.</param>
     /// <param name="ct">Cancellation token.</param>
@@ -79,7 +91,7 @@ public class AppointmentsController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Updates appointment status.</summary>
+    /// <summary>Updates appointment status. Doctors can only start and finish their own visits.</summary>
     /// <param name="id">Appointment identifier.</param>
     /// <param name="request">Target status.</param>
     /// <param name="ct">Cancellation token.</param>
@@ -88,7 +100,31 @@ public class AppointmentsController : ControllerBase
     public async Task<IActionResult> UpdateStatus(
         [FromRoute] Guid id, [FromBody] UpdateAppointmentStatusRequest request, CancellationToken ct)
     {
-        await _mediator.Send(new UpdateAppointmentStatusCommand(id, request.Status), ct);
+        if (!TryGetActingDoctorId(out var actingDoctorId)) return Forbid();
+        await _mediator.Send(new UpdateAppointmentStatusCommand(id, request.Status, actingDoctorId), ct);
         return NoContent();
+    }
+
+    /// <summary>Undoes a check-in or the start of a visit. Doctors can only undo the start of their own visits.</summary>
+    /// <param name="id">Appointment identifier.</param>
+    /// <param name="request">The status being undone.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>No content.</returns>
+    [HttpPost("{id:guid}/undo-status")]
+    public async Task<IActionResult> UndoStatus(
+        [FromRoute] Guid id, [FromBody] UndoAppointmentStatusRequest request, CancellationToken ct)
+    {
+        if (!TryGetActingDoctorId(out var actingDoctorId)) return Forbid();
+        await _mediator.Send(new UndoAppointmentStatusCommand(id, request.Status, actingDoctorId), ct);
+        return NoContent();
+    }
+
+    // False for a doctor account without a linked doctor, which can't act on any appointment.
+    private bool TryGetActingDoctorId(out Guid? doctorId)
+    {
+        doctorId = Guid.TryParse(User.FindFirstValue("doctorId"), out var id) ? id : null;
+        if (User.FindFirstValue("role") == "Doctor") return doctorId is not null;
+        doctorId = null;
+        return true;
     }
 }

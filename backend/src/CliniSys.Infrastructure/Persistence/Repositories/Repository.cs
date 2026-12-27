@@ -1,3 +1,4 @@
+using CliniSys.Application.Common.Exceptions;
 using CliniSys.Application.Common.Interfaces.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,12 @@ internal class Repository<T> : IRepository<T> where T : class
 
     public void Remove(T entity) => _set.Remove(entity);
 
-    public Task<int> SaveChangesAsync(CancellationToken ct = default) =>
-        _context.SaveChangesAsync(ct);
+    public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+    {
+        try { return await _context.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("This record was changed by someone else. Reload and try again.");
+        }
+    }
 }

@@ -30,11 +30,27 @@ internal class AppointmentRepository : Repository<Appointment>, IAppointmentRepo
         var candidates = await _set
             .Include(a => a.Patient)
             .Where(a => a.DoctorId == doctorId
-                     && (a.Status == AppointmentStatus.Scheduled || a.Status == AppointmentStatus.Confirmed)
+                     && (a.Status == AppointmentStatus.Scheduled || a.Status == AppointmentStatus.Confirmed
+                         || a.Status == AppointmentStatus.Arrived || a.Status == AppointmentStatus.InProgress)
                      && a.StartsAt > earliestStart && a.StartsAt < to)
             .OrderBy(a => a.StartsAt)
             .ToListAsync(ct);
         return candidates.Where(a => a.StartsAt.AddMinutes(a.DurationMinutes) > from).ToList();
+    }
+
+    public Task<List<Appointment>> GetInClinicAsync(DateOnly date, Guid? doctorId, CancellationToken ct = default)
+    {
+        var start = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var end   = start.AddDays(1);
+        return _set.AsNoTracking()
+            .Include(a => a.Patient)
+            .Include(a => a.Doctor).ThenInclude(d => d.User)
+            .Include(a => a.AppointmentType)
+            .Where(a => (a.Status == AppointmentStatus.Arrived || a.Status == AppointmentStatus.InProgress)
+                     && a.StartsAt >= start && a.StartsAt < end
+                     && (doctorId == null || a.DoctorId == doctorId))
+            .OrderBy(a => a.StartsAt).ThenBy(a => a.ArrivedAt)
+            .ToListAsync(ct);
     }
 
     public async Task<PagedResult<Appointment>> GetPagedAsync(

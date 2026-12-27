@@ -41,6 +41,9 @@ public class RescheduleAppointmentCommandHandler : ICommandHandler<RescheduleApp
 
         if (appointment.Status is AppointmentStatus.Completed or AppointmentStatus.Cancelled)
             throw new ConflictException("Cannot reschedule a completed or cancelled appointment.");
+        if (appointment.Status is AppointmentStatus.Arrived or AppointmentStatus.InProgress
+            && appointment.StartsAt != request.StartsAt)
+            throw new ConflictException("The patient has already arrived. Undo the check-in to change the time.");
 
         var clinic = await _settings.GetSingletonAsync(cancellationToken);
         var day = (int)request.StartsAt.DayOfWeek;
