@@ -1,8 +1,11 @@
 import * as yup from "yup";
 import { isWithinOpenHours } from "./clinicHours";
-import type { ClinicSettingsModel } from "@/api/types";
+import { findAvailabilityProblem } from "./doctorAvailability";
+import type { ClinicSettingsModel, DoctorAvailabilityModel } from "@/api/types";
 
-export function buildAppointmentSchema(clinicSettings: ClinicSettingsModel | null) {
+export function buildAppointmentSchema(
+  clinicSettings: ClinicSettingsModel | null, availability: DoctorAvailabilityModel | null,
+) {
   return yup.object({
     patientId: yup.string().uuid().required("Patient is required"),
     doctorId: yup.string().uuid().required("Doctor is required"),
@@ -12,6 +15,12 @@ export function buildAppointmentSchema(clinicSettings: ClinicSettingsModel | nul
       .test("open-hours", "Selected time is outside clinic open hours", function (value) {
         if (!value) return true;
         return isWithinOpenHours(value, this.parent.durationMinutes ?? 0, clinicSettings);
+      })
+      .test("not-working", "The doctor does not work at that time", function (value) {
+        return findAvailabilityProblem(value, this.parent.durationMinutes ?? 0, availability) !== "not-working";
+      })
+      .test("time-off", "The doctor is on time off at that time", function (value) {
+        return findAvailabilityProblem(value, this.parent.durationMinutes ?? 0, availability) !== "time-off";
       }),
     durationMinutes: yup.number().min(5).max(480).required("Duration is required"),
     notes: yup.string().optional(),

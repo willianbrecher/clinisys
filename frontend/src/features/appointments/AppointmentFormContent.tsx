@@ -12,12 +12,17 @@ import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getPatients } from "@/api/patients";
 import { getDoctors } from "@/api/doctors";
 import { getClinicSettings } from "@/api/clinicSettings";
+import { getDoctorAvailability } from "@/api/doctorAvailability";
 import { createAppointment, rescheduleAppointment, updateAppointmentStatus } from "@/api/appointments";
 import { buildAppointmentSchema, statusSchema, type AppointmentFormData, type StatusFormData } from "./appointment.schema";
-import type { AppointmentModel, PatientModel, DoctorModel, AppointmentStatus, ClinicSettingsModel } from "@/api/types";
+import { findAvailabilityProblem, periodsOn } from "./doctorAvailability";
+import type {
+  AppointmentModel, PatientModel, DoctorModel, AppointmentStatus, ClinicSettingsModel, DoctorAvailabilityModel,
+} from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import type { ModalContext } from "@/types/modal";
 import { getApiErrorMessage } from "@/lib/apiError";
+import { addDays } from "@/lib/date";
 
 export function AppointmentFormContent() {
   const { t } = useTranslation();
@@ -29,6 +34,7 @@ export function AppointmentFormContent() {
   const isDetail = pathname.endsWith("/detail");
   const appointment: AppointmentModel | undefined = state?.appointment;
   const defaultStartsAt: string | undefined = state?.defaultStartsAt;
+  const defaultDoctorId: string | undefined = state?.defaultDoctorId;
   const isEdit = !!id;
 
   const [patients, setPatients] = useState<PatientModel[]>([]);
@@ -36,9 +42,12 @@ export function AppointmentFormContent() {
   const [optionsLoaded, setOptionsLoaded] = useState(false);
   const [clinicSettings, setClinicSettings] = useState<ClinicSettingsModel | null>(null);
 
-  const appointmentSchema = useMemo(() => buildAppointmentSchema(clinicSettings), [clinicSettings]);
+  const [availability, setAvailability] = useState<DoctorAvailabilityModel | null>(null);
 
-  const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm<AppointmentFormData>({
+  const appointmentSchema = useMemo(
+    () => buildAppointmentSchema(clinicSettings, availability), [clinicSettings, availability]);
+
+  const { register, handleSubmit, reset, watch, trigger, getFieldState, formState: { errors, isSubmitting } } = useForm<AppointmentFormData>({
     resolver: yupResolver(appointmentSchema) as unknown as Resolver<AppointmentFormData>,
   });
 
@@ -47,6 +56,12 @@ export function AppointmentFormContent() {
   const minStartsAt = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
   const startsAtDate = watch("startsAt")?.slice(0, 10);
   const maxStartsAt = startsAtDate && clinicSettings ? `${startsAtDate}T${clinicSettings.closeTime}` : undefined;
+
+  const checkedDoctorId = appointment?.doctorId ?? watch("doctorId");
+  const availabilityProblem = findAvailabilityProblem(watch("startsAt"), Number(watch("durationMinutes")), availability);
+  const dayPeriods = availability && startsAtDate
+    ? periodsOn(availability.workingPeriods, new Date(`${startsAtDate}T00:00:00`).getDay())
+    : [];
 
   const { register: registerStatus, handleSubmit: handleStatusSubmit, formState: { isSubmitting: isStatusSubmitting } } = useForm<StatusFormData>({
     resolver: yupResolver(statusSchema),
@@ -75,9 +90,23 @@ export function AppointmentFormContent() {
         notes: appointment.notes ?? "",
       });
     } else {
-      reset({ startsAt: defaultStartsAt?.slice(0, 16) ?? "", durationMinutes: 30 });
+      reset({ doctorId: defaultDoctorId ?? "", startsAt: defaultStartsAt?.slice(0, 16) ?? "", durationMinutes: 30 });
     }
-  }, [optionsLoaded, appointment, defaultStartsAt, reset]);
+  }, [optionsLoaded, appointment, defaultStartsAt, defaultDoctorId, reset]);
+
+  useEffect(() => {
+    if (isDetail || !checkedDoctorId || !startsAtDate) return;
+    let active = true;
+    getDoctorAvailability(checkedDoctorId, `${startsAtDate}T00:00:00`, `${addDays(startsAtDate, 1)}T00:00:00`)
+      .then((a) => { if (active) setAvailability(a); })
+      .catch(() => {});
+    return () => { active = false; setAvailability(null); };
+  }, [isDetail, checkedDoctorId, startsAtDate]);
+
+  useEffect(() => {
+    // Revalidating only when it matters keeps past appointments from opening with a "must be in the future" error.
+    if (availabilityProblem || getFieldState("startsAt").invalid) trigger("startsAt");
+  }, [availabilityProblem, getFieldState, trigger]);
 
   const onSubmit = async (data: AppointmentFormData) => {
     try {
@@ -154,6 +183,13 @@ export function AppointmentFormContent() {
         <div className="flex flex-col gap-1.5">
           <Label>{t("appointments.startsAt")}</Label>
           <Input type="datetime-local" min={minStartsAt} max={maxStartsAt} {...register("startsAt")} disabled={isDetail} readOnly={isDetail} />
+          {!!availability?.workingPeriods.length && startsAtDate && (
+            <p className="text-xs text-muted-foreground">
+              {dayPeriods.length > 0
+                ? `${t("availability.workingHours")}: ${dayPeriods.map((p) => `${p.startTime}–${p.endTime}`).join(", ")}`
+                : t("availability.notWorkingThatDay")}
+            </p>
+          )}
           {errors.startsAt && <p className="text-xs text-destructive">{errors.startsAt.message}</p>}
         </div>
 

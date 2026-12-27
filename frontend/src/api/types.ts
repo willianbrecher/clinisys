@@ -71,3 +71,28 @@ export interface ClinicSettingsModel {
   logoBase64?: string;
   timeZoneId: string;
 }
+
+export interface WorkingPeriodModel {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
+
+export interface TimeOffModel {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  reason?: string;
+}
+
+export interface DoctorAvailabilityModel {
+  workingPeriods: WorkingPeriodModel[];
+  timeOff: TimeOffModel[];
+}
+
+export interface AffectedAppointmentModel {
+  id: string;
+  patientName: string;
+  startsAt: string;
+  durationMinutes: number;
+}
