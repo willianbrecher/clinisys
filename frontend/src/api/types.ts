@@ -133,3 +133,30 @@ export interface AffectedAppointmentModel {
   startsAt: string;
   durationMinutes: number;
 }
+
+export interface ReportFiguresModel {
+  completed: number;
+  noShow: number;
+  cancelled: number;
+  unresolved: number;
+  bookedMinutes: number;
+  availableMinutes: number;
+  /** Rates go from 0 to 1 and are null when there is nothing to divide by. */
+  noShowRate: number | null;
+  cancellationRate: number | null;
+  occupancy: number | null;
+}
+
+export interface DoctorReportModel {
+  doctorId: string;
+  doctorName: string;
+  figures: ReportFiguresModel;
+}
+
+export interface AppointmentReportModel {
+  from: string;
+  to: string;
+  totals: ReportFiguresModel;
+  doctors: DoctorReportModel[];
+  unresolved: AppointmentModel[];
+}

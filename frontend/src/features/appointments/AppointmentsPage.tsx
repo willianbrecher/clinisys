@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { useNavigate, useOutlet, Outlet } from "react-router-dom";
+import { useLocation, useNavigate, useOutlet, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import FullCalendar from "@fullcalendar/react";
 import type { EventSourceFuncArg, EventInput, EventMountArg } from "@fullcalendar/core";
@@ -70,6 +70,7 @@ function toNaiveLocalIso(date: Date): string {
 export function AppointmentsPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const outlet = useOutlet();
   const { role, doctorId } = useAuth();
   const [tab, setTab] = useState<Tab>("calendar");
@@ -149,7 +150,10 @@ export function AppointmentsPage() {
 
   useEffect(() => { if (tab === "list") loadList(); }, [tab, loadList]);
 
-  const close = () => navigate("/appointments");
+  const close = () => {
+    if (state?.returnTo) navigate(state.returnTo, { replace: true });
+    else navigate("/appointments");
+  };
 
   const onSaved = () => {
     if (tab === "list") loadList();
