@@ -81,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<IHealthPlanRepository, HealthPlanRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IClinicSettingsRepository, ClinicSettingsRepository>();
+        services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IMessageLocalizer, MessageLocalizer>();
         services.AddSingleton(EmailOptions.Read(configuration));
