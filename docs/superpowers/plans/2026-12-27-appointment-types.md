@@ -19,7 +19,7 @@ FullCalendar 6 (Task 2).
 
 ## Prerequisite
 
-- [ ] **The fix for #84 is merged** ([#85](https://github.com/willianbrecher/clinisys/pull/85)). It
+- [x] **The fix for #84 is merged** ([#85](https://github.com/willianbrecher/clinisys/pull/85)). It
   blocks Task 1, which changes the same reschedule request, command and handler.
 
 ---
@@ -51,7 +51,7 @@ FullCalendar 6 (Task 2).
 - Modify: `GetAppointmentsQuery.cs`, `GetAppointmentsQueryHandler.cs`
 - Tests: `backend/test/CliniSys.Application.Tests/{AppointmentTypes,Appointments,TestSupport}/`
 
-- [ ] **Step 1: Entity and EF configuration**
+- [x] **Step 1: Entity and EF configuration**
 
 Add `AppointmentType` with the fields in spec §5.1. Add `AppointmentTypeId` (`Guid?`) and
 `AppointmentType` (nullable navigation) to `Appointment`. In `AppDbContext`, add the `DbSet` and:
@@ -70,7 +70,7 @@ e.HasOne(a => a.AppointmentType).WithMany()
  .HasForeignKey(a => a.AppointmentTypeId).OnDelete(DeleteBehavior.Restrict);
 ```
 
-- [ ] **Step 2: Repositories**
+- [x] **Step 2: Repositories**
 
 `IAppointmentTypeRepository : IRepository<AppointmentType>`, registered in `DependencyInjection.cs`:
 
@@ -85,7 +85,7 @@ Task<bool> NameExistsAsync(string name, Guid? excludeId, CancellationToken ct = 
 - In `AppointmentRepository.GetPagedAsync`, include `AppointmentType` and add a
   `Guid? appointmentTypeId` filter next to the other ones, before the date-range branch.
 
-- [ ] **Step 3: Managing types, tests first**
+- [x] **Step 3: Managing types, tests first**
 
 | Type | Input | Result |
 |---|---|---|
@@ -109,7 +109,7 @@ RuleFor(x => x.Color).NotNull().Matches(@"\A#[0-9a-fA-F]{6}\z");
 The handlers trim the name before checking and storing it, and throw `ConflictException` when it is
 taken. Update excludes its own ID from that check and throws `NotFoundException` for an unknown one.
 
-- [ ] **Step 4: Using a type when booking, tests first**
+- [x] **Step 4: Using a type when booking, tests first**
 
 Both appointment handlers need the same check, so write it once:
 
@@ -135,20 +135,20 @@ internal static class AppointmentTypeRules
 - On reschedule, null removes the type, while null notes stay unchanged (#84). Say so in the XML
   docs of the command and the request.
 
-- [ ] **Step 5: Reading and filtering**
+- [x] **Step 5: Reading and filtering**
 
 Add `AppointmentTypeId` to `GetAppointmentsQuery` and to the controller's `GetAll`. Add
 `AppointmentTypeId`, `AppointmentTypeName` and `AppointmentTypeColor` to `AppointmentModel`.
 Use named arguments or append the new parameters, so the existing positional calls and the
 `GetPagedAsync` substitute in `GetAppointmentsQueryHandlerTests` are updated deliberately.
 
-- [ ] **Step 6: Controller**
+- [x] **Step 6: Controller**
 
 `api/appointment-types` with the three endpoints in spec §5.2. Class-level `[Authorize]`, and
 `[Authorize(Roles = "Admin")]` on `POST` and `PUT`. With no `GET /{id}`, `POST` points
 `CreatedAtAction` at the list, as `AppointmentsController.Create` does.
 
-- [ ] **Step 7: Migration**
+- [x] **Step 7: Migration**
 
 From `backend/src/CliniSys.Infrastructure`:
 
@@ -158,7 +158,7 @@ dotnet ef migrations add AddAppointmentTypes --startup-project ../CliniSys.Api
 
 Check that it only creates the table, the nullable column, its index and the foreign key.
 
-- [ ] **Step 8: Verify**
+- [x] **Step 8: Verify**
 
 Run `dotnet test` from `backend/`. On a machine with only a newer .NET runtime, prefix it with
 `DOTNET_ROLL_FORWARD=Major`. Then, against a local PostgreSQL:
@@ -172,7 +172,7 @@ Run `dotnet test` from `backend/`. On a machine with only a newer .NET runtime, 
 - Filter by type with a page size of 1: the items and the total count are both right.
 - Staff and Doctor get 200 when reading types and 403 when writing them.
 
-- [ ] **Step 9: Open the backend PR**
+- [x] **Step 9: Open the backend PR**
 
 ---
 
@@ -188,12 +188,12 @@ Run `dotnet test` from `backend/`. On a machine with only a newer .NET runtime, 
 - Modify: `features/appointments/{AppointmentsPage,AppointmentFormContent}.tsx`, `appointment.schema.ts`
 - Modify: `locales/{en-US,pt-BR,es-ES}/translation.json`
 
-- [ ] **Step 1: API layer**
+- [x] **Step 1: API layer**
 
 Add the types matching Task 1's models, one function per endpoint, and `appointmentTypeId` to the
 appointment filters and to the create and reschedule payloads.
 
-- [ ] **Step 2: Types page**
+- [x] **Step 2: Types page**
 
 - Add the `/appointment-types` route for Admin with nested `new` and `:id/edit`, and its link under
   **Administration**.
@@ -205,7 +205,7 @@ appointment filters and to the create and reschedule payloads.
 - Show the backend's message when a save fails, with `getApiErrorMessage`, so a repeated name is
   explained.
 
-- [ ] **Step 3: Appointment form**
+- [x] **Step 3: Appointment form**
 
 - Load the active types together with patients and doctors, before `optionsLoaded` is set (#33).
 - Build the options from those plus the appointment's own type when it isn't among them, using the
@@ -215,26 +215,27 @@ appointment filters and to the create and reschedule payloads.
 - Convert an empty selection to null before sending. On reschedule, always send the type, because
   leaving it out removes it.
 
-- [ ] **Step 4: Calendar**
+- [x] **Step 4: Calendar**
 
 - Append the type's name to the event title.
-- Draw the stripe in `eventDidMount`, by setting the element's left border and a light inner shadow.
-  Keep FullCalendar's own shadow between side-by-side events.
+- Draw the stripe in `eventDidMount`, by setting the element's left border and a background image
+  for the light line. FullCalendar sets the background color and the shadow itself.
+- Set the element's `title` to the event's text, because narrow events cut the type's name off.
 - `eventDidMount` runs only when an event is mounted. Saving an appointment already remounts the
   calendar through `calendarKey`, which covers a changed type. Skip background events.
 
-- [ ] **Step 5: List**
+- [x] **Step 5: List**
 
 - Add the **Type** column and the type on mobile cards.
 - Add the filter, shown only in the list view, with all types including inactive ones. Changing it
   returns to page 1. Don't pass it to the calendar's query.
-- Hide the filter while the clinic has no types.
+- Hide the column and the filter while the clinic has no types.
 
-- [ ] **Step 6: Locales**
+- [x] **Step 6: Locales**
 
 Add the `appointmentTypes` section and the menu label to the three bundles, with identical keys.
 
-- [ ] **Step 7: Verify**
+- [x] **Step 7: Verify**
 
 ```bash
 npm run lint
@@ -258,12 +259,12 @@ Then, in the browser:
 - As Staff and as a Doctor, the types page is unavailable and the filter works.
 - Check the three languages, and the types page and list at mobile width.
 
-- [ ] **Step 8: Open the frontend PR**
+- [x] **Step 8: Open the frontend PR**
 
 ---
 
 ## Closing
 
-- [ ] Close #69 by hand after the three PRs merge.
-- [ ] Update the spec's status, this plan's checkboxes and the README, and add any deviation to the
+- [x] Close #69 by hand after the three PRs merge.
+- [x] Update the spec's status, this plan's checkboxes and the README, and add any deviation to the
   spec.
