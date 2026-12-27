@@ -1,6 +1,7 @@
 using CliniSys.Application.Common.Interfaces;
 using CliniSys.Application.Common.Interfaces.Repositories;
 using CliniSys.Application.Common.Models;
+using CliniSys.Domain.Entities;
 using CliniSys.Domain.Enums;
 using FluentValidation;
 
@@ -20,20 +21,29 @@ namespace CliniSys.Application.Queries.Appointments.GetAppointments;
 /// <param name="AppointmentTypeId">Appointment type identifier, if any.</param>
 /// <param name="AppointmentTypeName">Appointment type name, if any.</param>
 /// <param name="AppointmentTypeColor">Appointment type color in #RRGGBB format, if any.</param>
+/// <param name="ReminderStatus">State of the reminder for the current time, once processed.</param>
+/// <param name="ReminderReason">Why the reminder was skipped or failed, if so.</param>
+/// <param name="ReminderUpdatedAt">UTC instant of the reminder's last change.</param>
 public record AppointmentModel(
     Guid Id, Guid PatientId, string PatientName,
     Guid DoctorId, string DoctorName,
     DateTime StartsAt, int DurationMinutes,
     AppointmentStatus Status, string? Notes, DateTime CreatedAt,
-    Guid? AppointmentTypeId, string? AppointmentTypeName, string? AppointmentTypeColor);
+    Guid? AppointmentTypeId, string? AppointmentTypeName, string? AppointmentTypeColor,
+    ReminderStatus? ReminderStatus, ReminderReason? ReminderReason, DateTime? ReminderUpdatedAt);
 
 /// <summary>Handler for <see cref="GetAppointmentsQuery"/>.</summary>
 public class GetAppointmentsQueryHandler : IQueryHandler<GetAppointmentsQuery, PagedResult<AppointmentModel>>
 {
     private readonly IAppointmentRepository _repo;
+    private readonly IAppointmentReminderRepository _reminders;
     /// <summary>Initialises the handler.</summary>
     /// <param name="repo">Appointment repository.</param>
-    public GetAppointmentsQueryHandler(IAppointmentRepository repo) => _repo = repo;
+    /// <param name="reminders">Reminder repository.</param>
+    public GetAppointmentsQueryHandler(IAppointmentRepository repo, IAppointmentReminderRepository reminders)
+    {
+        _repo = repo; _reminders = reminders;
+    }
 
     /// <summary>Returns paginated or date-range appointments.</summary>
     /// <param name="request">Query filters.</param>
@@ -49,15 +59,20 @@ public class GetAppointmentsQueryHandler : IQueryHandler<GetAppointmentsQuery, P
             request.StartDate, request.EndDate, request.Status, request.AppointmentTypeId,
             request.Page, request.PageSize, cancellationToken);
 
-        var items = paged.Items.Select(a => new AppointmentModel(
-            a.Id, a.PatientId, a.Patient.FullName,
-            a.DoctorId, a.Doctor.User.FullName,
-            // Stored wall-clock times are tagged Utc for Npgsql; keeping the tag would serialize a "Z"
-            // and make browsers shift the time.
-            DateTime.SpecifyKind(a.StartsAt, DateTimeKind.Unspecified),
-            a.DurationMinutes, a.Status, a.Notes, a.CreatedAt,
-            a.AppointmentTypeId, a.AppointmentType?.Name, a.AppointmentType?.Color)).ToList();
+        var reminders = await _reminders.GetCurrentAsync(paged.Items.Select(a => a.Id).ToList(), cancellationToken);
+
+        var items = paged.Items.Select(a => ToModel(a, reminders.GetValueOrDefault(a.Id))).ToList();
 
         return new PagedResult<AppointmentModel>(items, paged.Page, paged.PageSize, paged.TotalCount, paged.TotalPages);
     }
+
+    private static AppointmentModel ToModel(Appointment a, AppointmentReminder? reminder) => new(
+        a.Id, a.PatientId, a.Patient.FullName,
+        a.DoctorId, a.Doctor.User.FullName,
+        // Stored wall-clock times are tagged Utc for Npgsql; keeping the tag would serialize a "Z"
+        // and make browsers shift the time.
+        DateTime.SpecifyKind(a.StartsAt, DateTimeKind.Unspecified),
+        a.DurationMinutes, a.Status, a.Notes, a.CreatedAt,
+        a.AppointmentTypeId, a.AppointmentType?.Name, a.AppointmentType?.Color,
+        reminder?.Status, reminder?.Reason, reminder?.UpdatedAt);
 }

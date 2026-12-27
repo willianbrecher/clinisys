@@ -11,5 +11,15 @@
     "passwordMismatch": "A nova senha deve ser diferente da senha atual.",
     "appointmentPast": "O horário de início da consulta deve ser no futuro.",
     "invalidDuration": "A duração deve ser entre 5 e 480 minutos."
+  },
+  "reminder": {
+    "subject": "Lembrete de consulta — {0}",
+    "greeting": "Olá, {0}.",
+    "intro": "Lembramos que você tem uma consulta marcada:",
+    "date": "Data: {0}",
+    "time": "Horário: {0}",
+    "doctor": "Profissional: {0}",
+    "contact": "Para remarcar, cancelar ou deixar de receber lembretes, entre em contato com a clínica.",
+    "automatic": "Este é um e-mail automático."
   }
 }

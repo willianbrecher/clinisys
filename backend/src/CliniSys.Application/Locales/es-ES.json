@@ -11,5 +11,15 @@
     "passwordMismatch": "La nueva contraseña debe ser diferente de la actual.",
     "appointmentPast": "La hora de inicio de la cita debe ser en el futuro.",
     "invalidDuration": "La duración debe estar entre 5 y 480 minutos."
+  },
+  "reminder": {
+    "subject": "Recordatorio de cita — {0}",
+    "greeting": "Hola, {0}:",
+    "intro": "Le recordamos que tiene una cita programada:",
+    "date": "Fecha: {0}",
+    "time": "Hora: {0}",
+    "doctor": "Profesional: {0}",
+    "contact": "Para cambiar la cita, cancelarla o dejar de recibir recordatorios, póngase en contacto con la clínica.",
+    "automatic": "Este es un correo automático."
   }
 }
