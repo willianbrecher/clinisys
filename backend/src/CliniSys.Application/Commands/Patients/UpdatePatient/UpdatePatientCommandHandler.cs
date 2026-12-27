@@ -24,7 +24,7 @@ public class UpdatePatientCommandHandler : ICommandHandler<UpdatePatientCommand,
         patient.FullName    = request.FullName;
         patient.DateOfBirth = request.DateOfBirth;
         patient.Phone       = request.Phone;
-        patient.Email       = request.Email;
+        patient.Email       = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email;
         patient.Notes       = request.Notes;
         patient.HealthPlanId     = request.HealthPlanId;
         patient.HealthPlanNumber = request.HealthPlanNumber;

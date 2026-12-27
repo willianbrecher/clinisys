@@ -11,7 +11,7 @@ public class CreatePatientCommandValidator : AbstractValidator<CreatePatientComm
         RuleFor(x => x.FullName).NotEmpty().MaximumLength(200);
         RuleFor(x => x.DateOfBirth).NotEmpty().LessThan(DateOnly.FromDateTime(DateTime.UtcNow));
         RuleFor(x => x.Phone).NotEmpty().MaximumLength(30);
-        RuleFor(x => x.Email).EmailAddress().When(x => x.Email is not null);
+        RuleFor(x => x.Email).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email));
         RuleFor(x => x.HealthPlanNumber).MaximumLength(50);
     }
 }

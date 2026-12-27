@@ -31,6 +31,14 @@ public class UpdatePatientCommandValidatorTests
         result.ShouldHaveValidationErrorFor(x => x.DateOfBirth);
     }
 
+    [TestCase("")]
+    [TestCase("   ")]
+    public void Blank_Email_passes(string email)
+    {
+        var result = _validator.TestValidate(Builders.UpdatePatientCommand(email: email));
+        result.ShouldNotHaveValidationErrorFor(x => x.Email);
+    }
+
     [Test]
     public void Malformed_Email_fails()
     {
