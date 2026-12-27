@@ -9,3 +9,11 @@ export function addDays(date: string, days: number): string {
   result.setDate(result.getDate() + days);
   return toLocalDateString(result);
 }
+
+/** Today's date in a time zone, as "YYYY-MM-DD". */
+export function dateInTimeZone(timeZone: string): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(new Date()).map((p) => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}

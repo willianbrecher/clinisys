@@ -1,5 +1,5 @@
 import client from "./client";
-import type { PagedResult, AppointmentModel, AppointmentStatus } from "./types";
+import type { PagedResult, AppointmentModel, AppointmentStatus, WaitingRoomModel } from "./types";
 
 export interface AppointmentFilters {
   doctorId?: string;
@@ -27,3 +27,9 @@ export const rescheduleAppointment = (id: string, data: {
 
 export const updateAppointmentStatus = (id: string, status: AppointmentStatus) =>
   client.patch(`/api/appointments/${id}/status`, { status });
+
+export const undoAppointmentStatus = (id: string, status: AppointmentStatus) =>
+  client.post(`/api/appointments/${id}/undo-status`, { status });
+
+export const getWaitingRoom = () =>
+  client.get<WaitingRoomModel>("/api/appointments/waiting-room").then((r) => r.data);

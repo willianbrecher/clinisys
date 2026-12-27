@@ -18,6 +18,8 @@ import { getDoctorAvailability } from "@/api/doctorAvailability";
 import { getDoctors } from "@/api/doctors";
 import { getAppointmentTypes } from "@/api/appointmentTypes";
 import { AppointmentTypeLabel } from "@/features/appointmentTypes/AppointmentTypeLabel";
+import { STATUS_COLORS } from "./appointmentStatus";
+import { StatusBadge } from "./StatusBadge";
 import { deriveOpenDays, isWithinOpenHours } from "./clinicHours";
 import { coversWholeDays, findAvailabilityProblem, isUnavailableAllDay } from "./doctorAvailability";
 import type {
@@ -27,14 +29,6 @@ import { useAuth } from "@/auth/AuthContext";
 import { toLocalDateString } from "@/lib/date";
 
 type Tab = "list" | "calendar";
-
-const STATUS_COLORS: Record<string, string> = {
-  Scheduled: "#3b82f6",
-  Confirmed: "#10b981",
-  Completed: "#6b7280",
-  Cancelled: "#ef4444",
-  NoShow: "#f59e0b",
-};
 
 const TIME_OFF_COLOR = "#64748b";
 
@@ -265,9 +259,7 @@ export function AppointmentsPage() {
                     )}
                     <TableCell>{new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" }).format(new Date(a.startsAt))}</TableCell>
                     <TableCell>
-                      <span className="px-2 py-0.5 rounded-full text-xs text-white" style={{ background: STATUS_COLORS[a.status] }}>
-                        {a.status}
-                      </span>
+                      <StatusBadge status={a.status} />
                     </TableCell>
                     <TableCell>
                       <Button size="sm" variant="outline" onClick={() => openAppointment(a)}>
@@ -288,7 +280,7 @@ export function AppointmentsPage() {
               <div key={a.id} className="rounded-md border p-3 space-y-1">
                 <div className="flex justify-between">
                   <p className="font-medium">{a.patientName}</p>
-                  <span className="px-2 py-0.5 rounded-full text-xs text-white" style={{ background: STATUS_COLORS[a.status] }}>{a.status}</span>
+                  <StatusBadge status={a.status} />
                 </div>
                 <p className="text-sm text-muted-foreground">{a.doctorName}</p>
                 {a.appointmentTypeName && (

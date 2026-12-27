@@ -13,10 +13,12 @@ import { getDoctors } from "@/api/doctors";
 import { getAppointmentTypes } from "@/api/appointmentTypes";
 import { getClinicSettings } from "@/api/clinicSettings";
 import { getDoctorAvailability } from "@/api/doctorAvailability";
-import { createAppointment, rescheduleAppointment, updateAppointmentStatus } from "@/api/appointments";
+import { createAppointment, rescheduleAppointment, undoAppointmentStatus, updateAppointmentStatus } from "@/api/appointments";
 import { PatientSearch } from "./PatientSearch";
 import { buildAppointmentSchema, statusSchema, type AppointmentFormData, type StatusFormData } from "./appointment.schema";
 import { ReminderResult } from "./ReminderResult";
+import { VisitTimes } from "./VisitTimes";
+import { allowedStatuses, canUndo } from "./appointmentStatus";
 import { findAvailabilityProblem, periodsOn } from "./doctorAvailability";
 import type {
   AppointmentModel, DoctorModel, AppointmentStatus, ClinicSettingsModel, DoctorAvailabilityModel,
@@ -25,7 +27,7 @@ import type {
 import { useAuth } from "@/auth/AuthContext";
 import type { ModalContext } from "@/types/modal";
 import { getApiErrorMessage } from "@/lib/apiError";
-import { addDays } from "@/lib/date";
+import { addDays, dateInTimeZone } from "@/lib/date";
 
 export function AppointmentFormContent() {
   const { t } = useTranslation();
@@ -45,6 +47,7 @@ export function AppointmentFormContent() {
   const [optionsLoaded, setOptionsLoaded] = useState(false);
   const [clinicSettings, setClinicSettings] = useState<ClinicSettingsModel | null>(null);
 
+  const [undoing, setUndoing] = useState(false);
   const [availability, setAvailability] = useState<DoctorAvailabilityModel | null>(null);
 
   const appointmentSchema = useMemo(
@@ -70,6 +73,9 @@ export function AppointmentFormContent() {
   const doctorOptions: Pick<DoctorModel, "id" | "fullName">[] = appointment
     ? [{ id: appointment.doctorId, fullName: appointment.doctorName }]
     : doctors.filter((d) => role !== "Doctor" || d.id === doctorId);
+
+  const clinicDate = clinicSettings ? dateInTimeZone(clinicSettings.timeZoneId) : undefined;
+  const statusOptions = appointment ? [appointment.status, ...allowedStatuses(appointment, clinicDate)] : [];
 
   const currentTypeId = appointment?.appointmentTypeId;
   const typeOptions: Pick<AppointmentTypeModel, "id" | "name">[] =
@@ -164,6 +170,19 @@ export function AppointmentFormContent() {
     }
   };
 
+  const onUndoStatus = async () => {
+    setUndoing(true);
+    try {
+      await undoAppointmentStatus(appointment!.id, appointment!.status);
+      toast.success("Status updated.");
+      onSaved();
+      onClose();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to update status."));
+      setUndoing(false);
+    }
+  };
+
   return (
     <>
       <DialogHeader>
@@ -238,6 +257,7 @@ export function AppointmentFormContent() {
         </div>
 
         {appointment && <ReminderResult appointment={appointment} timeZoneId={clinicSettings?.timeZoneId} />}
+        {appointment && <VisitTimes appointment={appointment} timeZoneId={clinicSettings?.timeZoneId} />}
 
         <div className="flex gap-2">
           {!isDetail && (
@@ -250,20 +270,21 @@ export function AppointmentFormContent() {
       {isEdit && !isDetail && (
         <>
           <hr className="my-2" />
-          <form onSubmit={handleStatusSubmit(onStatusSubmit)} className="flex gap-2 items-end">
+          <form onSubmit={handleStatusSubmit(onStatusSubmit)} className="flex flex-wrap gap-2 items-end">
             <div className="flex flex-col gap-1.5 flex-1">
               <Label>{t("appointments.status")}</Label>
               <select className="border rounded px-3 py-2 text-sm bg-background" {...registerStatus("status")}>
-                <option value="Scheduled">{t("appointments.status_Scheduled")}</option>
-                <option value="Confirmed">{t("appointments.status_Confirmed")}</option>
-                <option value="Completed">{t("appointments.status_Completed")}</option>
-                <option value="Cancelled">{t("appointments.status_Cancelled")}</option>
-                <option value="NoShow">{t("appointments.status_NoShow")}</option>
+                {statusOptions.map((s) => <option key={s} value={s}>{t(`appointments.status_${s}`)}</option>)}
               </select>
             </div>
-            <Button type="submit" variant="outline" disabled={isStatusSubmitting}>
+            <Button type="submit" variant="outline" disabled={isStatusSubmitting || undoing || statusOptions.length < 2}>
               {t("appointments.updateStatus")}
             </Button>
+            {appointment && canUndo(appointment.status, role) && (
+              <Button type="button" variant="outline" disabled={isStatusSubmitting || undoing} onClick={onUndoStatus}>
+                {t(`appointments.undo_${appointment.status}`)}
+              </Button>
+            )}
           </form>
         </>
       )}
