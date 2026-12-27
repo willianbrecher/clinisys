@@ -16,8 +16,10 @@ namespace CliniSys.Application.Queries.Appointments.GetAppointments;
 /// <param name="Status">Optional status filter.</param>
 /// <param name="Page">1-based page number.</param>
 /// <param name="PageSize">Items per page (max 100).</param>
+/// <param name="AppointmentTypeId">Optional appointment type filter.</param>
 public record GetAppointmentsQuery(
     Guid? DoctorId = null, Guid? PatientId = null, DateOnly? Date = null,
     DateTime? StartDate = null, DateTime? EndDate = null,
     AppointmentStatus? Status = null,
-    int Page = 1, int PageSize = 20) : IPagedQuery<AppointmentModel>;
+    int Page = 1, int PageSize = 20,
+    Guid? AppointmentTypeId = null) : IPagedQuery<AppointmentModel>;

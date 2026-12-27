@@ -31,12 +31,13 @@ public interface IAppointmentRepository : IRepository<Appointment>
     /// <param name="startDate">Optional range start (calendar view).</param>
     /// <param name="endDate">Optional range end (calendar view).</param>
     /// <param name="status">Optional status filter.</param>
+    /// <param name="appointmentTypeId">Optional appointment type filter.</param>
     /// <param name="page">1-based page number.</param>
     /// <param name="pageSize">Items per page.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>Paginated appointments.</returns>
     Task<PagedResult<Appointment>> GetPagedAsync(
         Guid? doctorId, Guid? patientId, DateOnly? date,
-        DateTime? startDate, DateTime? endDate, AppointmentStatus? status,
+        DateTime? startDate, DateTime? endDate, AppointmentStatus? status, Guid? appointmentTypeId,
         int page, int pageSize, CancellationToken ct = default);
 }

@@ -18,13 +18,14 @@ public static class Builders
 
     public static CreateAppointmentCommand CreateAppointmentCommand(
         Guid? patientId = null, Guid? doctorId = null, DateTime? startsAt = null,
-        int durationMinutes = 30, string? notes = null) =>
+        int durationMinutes = 30, string? notes = null, Guid? appointmentTypeId = null) =>
         new(patientId ?? Guid.NewGuid(), doctorId ?? Guid.NewGuid(),
-            startsAt ?? FutureStart, durationMinutes, notes);
+            startsAt ?? FutureStart, durationMinutes, notes, appointmentTypeId);
 
     public static RescheduleAppointmentCommand RescheduleAppointmentCommand(
-        Guid? id = null, DateTime? startsAt = null, int durationMinutes = 30, string? notes = null) =>
-        new(id ?? Guid.NewGuid(), startsAt ?? FutureStart, durationMinutes, notes);
+        Guid? id = null, DateTime? startsAt = null, int durationMinutes = 30, string? notes = null,
+        Guid? appointmentTypeId = null) =>
+        new(id ?? Guid.NewGuid(), startsAt ?? FutureStart, durationMinutes, notes, appointmentTypeId);
 
     public static CreatePatientCommand CreatePatientCommand(
         string fullName = "Ana Lima", DateOnly? dateOfBirth = null, string phone = "+55 11 90000-0000",
@@ -126,5 +127,17 @@ public static class Builders
             StartsAt = startsAt ?? FutureStart.Date,
             EndsAt = endsAt ?? FutureStart.Date.AddDays(1),
             Reason = reason,
+        };
+
+    public static AppointmentType AppointmentType(
+        Guid? id = null, string name = "First visit", int defaultDurationMinutes = 45,
+        string color = "#8b5cf6", bool isActive = true) =>
+        new()
+        {
+            Id = id ?? Guid.NewGuid(),
+            Name = name,
+            DefaultDurationMinutes = defaultDurationMinutes,
+            Color = color,
+            IsActive = isActive,
         };
 }

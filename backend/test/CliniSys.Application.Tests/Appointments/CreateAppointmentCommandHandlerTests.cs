@@ -17,6 +17,7 @@ public class CreateAppointmentCommandHandlerTests
     private IAppointmentRepository _appointments = null!;
     private IClinicSettingsRepository _settings = null!;
     private IDoctorAvailabilityRepository _availability = null!;
+    private IAppointmentTypeRepository _types = null!;
     private CreateAppointmentCommandHandler _sut = null!;
 
     [SetUp]
@@ -28,7 +29,8 @@ public class CreateAppointmentCommandHandlerTests
         GivenExisting();
         _availability = Substitute.For<IDoctorAvailabilityRepository>();
         GivenAvailability();
-        _sut = new CreateAppointmentCommandHandler(_appointments, _settings, _availability);
+        _types = Substitute.For<IAppointmentTypeRepository>();
+        _sut = new CreateAppointmentCommandHandler(_appointments, _settings, _availability, _types);
     }
 
     [Test]
@@ -172,6 +174,40 @@ public class CreateAppointmentCommandHandlerTests
         _availability.GetTimeOffAsync(
                 Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns((timeOff ?? []).ToList());
+    }
+
+    [Test]
+    public async Task Handle_WithActiveType_SavesIt()
+    {
+        var type = GivenType();
+        Appointment? added = null;
+        await _appointments.AddAsync(Arg.Do<Appointment>(a => added = a), Arg.Any<CancellationToken>());
+
+        await _sut.Handle(Builders.CreateAppointmentCommand(appointmentTypeId: type.Id), CancellationToken.None);
+
+        added!.AppointmentTypeId.Should().Be(type.Id);
+    }
+
+    [Test]
+    public async Task Handle_WithInactiveType_ThrowsConflictWithoutSaving() =>
+        await ShouldConflict(
+            Builders.CreateAppointmentCommand(appointmentTypeId: GivenType(isActive: false).Id), "*type is inactive*");
+
+    [Test]
+    public async Task Handle_WithUnknownType_ThrowsNotFoundWithoutSaving()
+    {
+        var act = () => _sut.Handle(
+            Builders.CreateAppointmentCommand(appointmentTypeId: Guid.NewGuid()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+        await _appointments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private AppointmentType GivenType(bool isActive = true)
+    {
+        var type = Builders.AppointmentType(isActive: isActive);
+        _types.GetByIdAsync(type.Id, Arg.Any<CancellationToken>()).Returns(type);
+        return type;
     }
 
     private async Task ShouldConflict(CreateAppointmentCommand command, string message)

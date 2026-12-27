@@ -13,19 +13,21 @@ public class RescheduleAppointmentCommandHandler : ICommandHandler<RescheduleApp
     private readonly IAppointmentRepository _appointments;
     private readonly IClinicSettingsRepository _settings;
     private readonly IDoctorAvailabilityRepository _availability;
+    private readonly IAppointmentTypeRepository _types;
 
     /// <summary>Initialises the handler.</summary>
     /// <param name="appointments">Appointment repository.</param>
     /// <param name="settings">Clinic settings repository.</param>
     /// <param name="availability">Doctor availability repository.</param>
+    /// <param name="types">Appointment type repository.</param>
     public RescheduleAppointmentCommandHandler(
         IAppointmentRepository appointments, IClinicSettingsRepository settings,
-        IDoctorAvailabilityRepository availability)
+        IDoctorAvailabilityRepository availability, IAppointmentTypeRepository types)
     {
-        _appointments = appointments; _settings = settings; _availability = availability;
+        _appointments = appointments; _settings = settings; _availability = availability; _types = types;
     }
 
-    /// <summary>Validates open hours, doctor availability and overlap (excluding self), then updates StartsAt, Duration and Notes.</summary>
+    /// <summary>Validates open hours, doctor availability, overlap (excluding self) and any new type, then updates StartsAt, Duration, Notes and type.</summary>
     /// <param name="request">Reschedule data.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns><see cref="Unit.Value"/>.</returns>
@@ -65,9 +67,13 @@ public class RescheduleAppointmentCommandHandler : ICommandHandler<RescheduleApp
         if (conflict is not null)
             throw new ConflictException("The doctor already has an appointment at that time.");
 
-        appointment.StartsAt        = request.StartsAt;
-        appointment.DurationMinutes = request.DurationMinutes;
-        appointment.Notes           = request.Notes ?? appointment.Notes;
+        if (request.AppointmentTypeId is { } typeId && typeId != appointment.AppointmentTypeId)
+            await _types.EnsureAssignableAsync(typeId, cancellationToken);
+
+        appointment.StartsAt          = request.StartsAt;
+        appointment.DurationMinutes   = request.DurationMinutes;
+        appointment.Notes             = request.Notes ?? appointment.Notes;
+        appointment.AppointmentTypeId = request.AppointmentTypeId;
         _appointments.Update(appointment);
         await _appointments.SaveChangesAsync(cancellationToken);
         return Unit.Value;
