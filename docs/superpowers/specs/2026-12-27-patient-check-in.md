@@ -1,7 +1,7 @@
 # CliniSys — Patient Check-in and Waiting Room Spec
 
 Date: 2026-12-27
-Status: Approved 2026-12-27 — not yet implemented
+Status: Shipped — PRs [#106](https://github.com/willianbrecher/clinisys/pull/106) (docs), [#107](https://github.com/willianbrecher/clinisys/pull/107) (backend) and [#108](https://github.com/willianbrecher/clinisys/pull/108) (frontend), all merged by 2026-12-27
 Plan: [2026-12-27-patient-check-in.md](../plans/2026-12-27-patient-check-in.md)
 Issue: [#72](https://github.com/willianbrecher/clinisys/issues/72)
 
@@ -28,7 +28,7 @@ Proposed in this spec and approved with it:
 | Visit without check-in | Allowed. The visit can be started or completed directly, and no arrival time is recorded |
 | When a patient can be checked in | Only on the day of the appointment, in the clinic's time zone |
 
-## 3. Current state — confirmed
+## 3. State before this work — confirmed
 
 - `AppointmentStatus` has `Scheduled`, `Confirmed`, `Completed`, `Cancelled` and `NoShow`, stored as a
   number. No times are recorded.
@@ -189,3 +189,14 @@ three languages, both themes and mobile width.
 | Frontend | Dashboard, appointment form, calendar and list |
 
 All use `Refs #72`, in this order.
+
+## 9. Notes from the implementation
+
+- The generated migration lists the `xmin` column, but Npgsql leaves it out of the SQL because it is a
+  system column. The migration only adds the four columns in §4.2.
+- Messages that come from the API, such as a rejected status change, are in English in every language.
+- The browser checks had one session open at a time, with the other person's changes made through the
+  API: a check-in by Staff reached the doctor's open dashboard within 30 seconds, and acting on an
+  out-of-date screen showed the reason and corrected the list. Simultaneous changes were tested directly
+  against the API.
+- The light theme and the mobile width were checked on the dashboard only.

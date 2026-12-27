@@ -15,6 +15,7 @@ CliniSys gives a clinic everything it needs to manage its day-to-day operations:
 - **Doctor profiles** — link doctor accounts to their specialty, and set each one's weekly working hours and time off
 - **Appointment types** — define the kinds of visit the clinic offers, each with a default duration and a color, to speed up booking and tell them apart on the calendar
 - **Appointment scheduling** — book, reschedule, cancel, and track appointments on a day/week/month calendar view, with guardrails against past dates, out-of-hours slots, and times when the doctor isn't available
+- **Check-in and waiting room** — check patients in when they arrive, record when each visit starts and ends, and see on the dashboard who is waiting and for how long
 - **Appointment reminders** — email patients before their appointments, in the clinic's language, and see on each appointment whether the reminder was sent
 - **User management** — create Staff and Doctor accounts, reset passwords, and deactivate users
 - **Clinic settings** — configure the clinic's name, contact details, and logo, its working hours, open days, and time zone, and the appointment reminders
@@ -27,8 +28,8 @@ The system has three roles:
 | Role | Access |
 |---|---|
 | **Admin** | Full access — manages users, clinic settings, appointment types, patients, doctors, health plans, and appointments |
-| **Staff** | Manages patients, health plans, doctors' availability, and appointments |
-| **Doctor** | Views their own appointment calendar, working hours, and time off |
+| **Staff** | Manages patients, health plans, doctors' availability, and appointments, and checks patients in |
+| **Doctor** | Views their own appointment calendar, waiting room, working hours, and time off, and starts and finishes their own visits |
 
 Patients are records only — they do not have login accounts.
 
