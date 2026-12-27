@@ -66,6 +66,14 @@ export function AppointmentFormContent() {
     ? periodsOn(availability.workingPeriods, new Date(`${startsAtDate}T00:00:00`).getDay())
     : [];
 
+  // The lists leave out inactive people and stop at 100, and doctors can't read patients.
+  const patientOptions: Pick<PatientModel, "id" | "fullName">[] = appointment
+    ? [{ id: appointment.patientId, fullName: appointment.patientName }]
+    : patients;
+  const doctorOptions: Pick<DoctorModel, "id" | "fullName">[] = appointment
+    ? [{ id: appointment.doctorId, fullName: appointment.doctorName }]
+    : doctors.filter((d) => role !== "Doctor" || d.id === doctorId);
+
   const currentTypeId = appointment?.appointmentTypeId;
   const typeOptions: Pick<AppointmentTypeModel, "id" | "name">[] =
     currentTypeId && !types.some((type) => type.id === currentTypeId)
@@ -85,12 +93,15 @@ export function AppointmentFormContent() {
   });
 
   useEffect(() => {
-    Promise.all([
-      getPatients({ pageSize: 100 }).then((r) => setPatients(r.items)).catch(() => {}),
-      getDoctors({ pageSize: 100 }).then((r) => setDoctors(r.items)).catch(() => {}),
-      getAppointmentTypes().then(setTypes).catch(() => {}),
-    ]).finally(() => setOptionsLoaded(true));
-  }, []);
+    const requests = [getAppointmentTypes().then(setTypes).catch(() => {})];
+    if (!appointment) {
+      requests.push(
+        getPatients({ pageSize: 100 }).then((r) => setPatients(r.items)).catch(() => {}),
+        getDoctors({ pageSize: 100 }).then((r) => setDoctors(r.items)).catch(() => {}),
+      );
+    }
+    Promise.all(requests).finally(() => setOptionsLoaded(true));
+  }, [appointment]);
 
   useEffect(() => {
     getClinicSettings().then(setClinicSettings).catch(() => {});
@@ -180,7 +191,7 @@ export function AppointmentFormContent() {
             disabled={isEdit || isDetail}
           >
             <option value="">{t("common.select")}</option>
-            {patients.map((p) => <option key={p.id} value={p.id}>{p.fullName}</option>)}
+            {patientOptions.map((p) => <option key={p.id} value={p.id}>{p.fullName}</option>)}
           </select>
           {errors.patientId && <p className="text-xs text-destructive">{errors.patientId.message}</p>}
         </div>
@@ -193,9 +204,7 @@ export function AppointmentFormContent() {
             disabled={isEdit || isDetail || role === "Doctor"}
           >
             <option value="">{t("common.select")}</option>
-            {(role === "Doctor" ? doctors.filter((d) => d.id === doctorId) : doctors).map((d) => (
-              <option key={d.id} value={d.id}>{d.fullName}</option>
-            ))}
+            {doctorOptions.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
           </select>
           {errors.doctorId && <p className="text-xs text-destructive">{errors.doctorId.message}</p>}
         </div>
