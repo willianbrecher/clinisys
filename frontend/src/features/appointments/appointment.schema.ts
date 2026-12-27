@@ -29,7 +29,7 @@ export function buildAppointmentSchema(
 }
 
 export const statusSchema = yup.object({
-  status: yup.string().oneOf(["Scheduled","Confirmed","Completed","Cancelled","NoShow"]).required(),
+  status: yup.string().oneOf(["Scheduled","Confirmed","Arrived","InProgress","Completed","Cancelled","NoShow"]).required(),
 });
 
 export type AppointmentFormData = yup.InferType<ReturnType<typeof buildAppointmentSchema>>;

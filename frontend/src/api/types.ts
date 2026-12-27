@@ -9,7 +9,7 @@ export interface PagedResult<T> {
 export type Role = "Admin" | "Staff" | "Doctor";
 export type ThemePreference = "Light" | "Dark" | "System";
 export type AppointmentStatus =
-  | "Scheduled" | "Confirmed" | "Completed" | "Cancelled" | "NoShow";
+  | "Scheduled" | "Confirmed" | "Arrived" | "InProgress" | "Completed" | "Cancelled" | "NoShow";
 
 export type ReminderStatus = "Sending" | "Retrying" | "Sent" | "Failed" | "Skipped";
 export type ReminderLanguage = "en-US" | "pt-BR" | "es-ES";
@@ -69,6 +69,19 @@ export interface AppointmentModel {
   reminderStatus?: ReminderStatus | null;
   reminderReason?: string | null;
   reminderUpdatedAt?: string | null;
+  arrivedAt?: string | null;
+  visitStartedAt?: string | null;
+  visitEndedAt?: string | null;
+}
+
+export interface WaitingRoomItemModel {
+  appointment: AppointmentModel;
+  minutes: number;
+}
+
+export interface WaitingRoomModel {
+  date: string;
+  items: WaitingRoomItemModel[];
 }
 
 export interface UserModel {
