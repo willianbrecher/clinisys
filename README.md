@@ -93,6 +93,20 @@ The API logs to the container's stdout (`docker compose logs -f api`) and to a r
 file kept in the `api-logs` volume — mounted at `/app/logs`, 14 files retained. Override the
 path with `LOG_FILE_PATH`.
 
+### Appointment reminders
+
+CliniSys can email patients before their appointments. To use it:
+
+1. Set `EMAIL_HOST` and `EMAIL_FROM_ADDRESS` in `.env`, plus `EMAIL_USERNAME` and `EMAIL_PASSWORD` if
+   your mail provider asks for a login. The defaults, port 587 with `StartTls`, suit most providers;
+   for port 465, set `EMAIL_SECURITY=Tls`.
+2. Apply the changes with `docker compose up -d`.
+3. As Admin, enter the clinic name in the clinic settings and turn reminders on. They are off by default.
+
+Turning them on also reminds patients whose appointments are already inside the chosen period. To try
+your mail server first, set the period to 1 hour and book an appointment for yourself a little more than
+an hour ahead. "Sent" means that the mail server accepted the message; it may still bounce later.
+
 ---
 
 ## Development setup (hot reload)
@@ -101,12 +115,16 @@ For local development with live reload on both the API and the frontend.
 
 **Prerequisites:** .NET 8 SDK, Node.js 20+, Docker
 
-### 1. Start PostgreSQL
+### 1. Start PostgreSQL and Mailpit
 
 ```bash
 cp .env.example .env
-docker compose -f docker-compose.dev.yml up -d postgres
+docker compose -f docker-compose.dev.yml up -d
 ```
+
+Mailpit catches every email the API sends in development, so none reaches a real patient. Read them at
+http://localhost:8025. This is set in `appsettings.Development.json`; the `EMAIL_*` variables only apply
+to Docker.
 
 ### 2. Start the API
 
@@ -145,6 +163,12 @@ Copy `.env.example` to `.env` and adjust as needed:
 | `AUTH_DISABLE_TRANSPORT_SECURITY` | Set `true` behind an HTTP-only reverse proxy | `false` |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated list of origins allowed to call the API (e.g. the deployed frontend URL) | `http://localhost:5173` |
 | `LOG_FILE_PATH` | Path inside the container for the rolling API log file; the date is inserted before `.log` | `/app/logs/clinisys-.log` |
+| `EMAIL_HOST` | Mail server for appointment reminders; leave empty to run without email | — |
+| `EMAIL_PORT` | Mail server port | `587` |
+| `EMAIL_SECURITY` | `StartTls`, `Tls` or `None` (unencrypted) | `StartTls` |
+| `EMAIL_USERNAME` | Mail server login, if required | — |
+| `EMAIL_PASSWORD` | Mail server password, if required | — |
+| `EMAIL_FROM_ADDRESS` | Address the reminders are sent from | — |
 | `VITE_BACKEND_URL` | Backend URL for the Vite dev proxy | `http://localhost:5110` |
 
 ---
