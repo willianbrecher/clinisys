@@ -8,6 +8,7 @@ export interface AppointmentFilters {
   startDate?: string;
   endDate?: string;
   status?: AppointmentStatus;
+  appointmentTypeId?: string;
   page?: number;
   pageSize?: number;
 }
@@ -17,11 +18,11 @@ export const getAppointments = (params: AppointmentFilters) =>
 
 export const createAppointment = (data: {
   patientId: string; doctorId: string; startsAt: string;
-  durationMinutes: number; notes?: string;
+  durationMinutes: number; notes?: string; appointmentTypeId: string | null;
 }) => client.post<{ id: string }>("/api/appointments", data).then((r) => r.data.id);
 
 export const rescheduleAppointment = (id: string, data: {
-  startsAt: string; durationMinutes: number; notes?: string;
+  startsAt: string; durationMinutes: number; notes?: string; appointmentTypeId: string | null;
 }) => client.put(`/api/appointments/${id}`, data);
 
 export const updateAppointmentStatus = (id: string, status: AppointmentStatus) =>

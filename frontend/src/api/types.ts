@@ -31,6 +31,14 @@ export interface HealthPlanModel {
   isActive: boolean;
 }
 
+export interface AppointmentTypeModel {
+  id: string;
+  name: string;
+  defaultDurationMinutes: number;
+  color: string;
+  isActive: boolean;
+}
+
 export interface DoctorModel {
   id: string;
   userId: string;
@@ -51,6 +59,9 @@ export interface AppointmentModel {
   status: AppointmentStatus;
   notes?: string;
   createdAt: string;
+  appointmentTypeId?: string;
+  appointmentTypeName?: string;
+  appointmentTypeColor?: string;
 }
 
 export interface UserModel {

@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   LayoutDashboard, Users, UserRound, CalendarDays,
-  Settings, User, LogOut, Menu, Shield, ChevronDown, CreditCard,
+  Settings, User, LogOut, Menu, Shield, ChevronDown, CreditCard, Tags,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ function SidebarContent({ onNav }: { onNav?: () => void }) {
 
   const adminLinks: NavItem[] = [
     { to: "/users", icon: <Users className="h-4 w-4" />, label: t("nav.users"), roles: ["Admin"] },
+    { to: "/appointment-types", icon: <Tags className="h-4 w-4" />, label: t("nav.appointmentTypes"), roles: ["Admin"] },
     { to: "/settings", icon: <Settings className="h-4 w-4" />, label: t("nav.settings"), roles: ["Admin"] },
   ];
 

@@ -10,6 +10,8 @@ import { DoctorFormContent } from "@/features/doctors/DoctorFormContent";
 import { DoctorAvailabilityContent } from "@/features/doctors/DoctorAvailabilityContent";
 import { HealthPlansPage } from "@/features/healthPlans/HealthPlansPage";
 import { HealthPlanFormContent } from "@/features/healthPlans/HealthPlanFormContent";
+import { AppointmentTypesPage } from "@/features/appointmentTypes/AppointmentTypesPage";
+import { AppointmentTypeFormContent } from "@/features/appointmentTypes/AppointmentTypeFormContent";
 import { AppointmentsPage } from "@/features/appointments/AppointmentsPage";
 import { AppointmentFormContent } from "@/features/appointments/AppointmentFormContent";
 import { UsersPage } from "@/features/users/UsersPage";
@@ -48,6 +50,12 @@ export default function App() {
           <Route path="new"        element={<AppointmentFormContent />} />
           <Route path=":id/edit"   element={<AppointmentFormContent />} />
           <Route path=":id/detail" element={<AppointmentFormContent />} />
+        </Route>
+
+        <Route path="appointment-types"
+          element={<ProtectedRoute allowedRoles={["Admin"]}><AppointmentTypesPage /></ProtectedRoute>}>
+          <Route path="new"      element={<AppointmentTypeFormContent />} />
+          <Route path=":id/edit" element={<AppointmentTypeFormContent />} />
         </Route>
 
         <Route path="users"

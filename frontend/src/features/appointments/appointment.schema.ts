@@ -24,6 +24,7 @@ export function buildAppointmentSchema(
       }),
     durationMinutes: yup.number().min(5).max(480).required("Duration is required"),
     notes: yup.string().optional(),
+    appointmentTypeId: yup.string().optional(),
   });
 }
 
