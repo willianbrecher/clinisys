@@ -195,6 +195,57 @@ namespace CliniSys.Infrastructure.Persistence.Migrations
                     b.ToTable("Doctors");
                 });
 
+            modelBuilder.Entity("CliniSys.Domain.Entities.DoctorTimeOff", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId", "StartsAt");
+
+                    b.ToTable("DoctorTimeOff");
+                });
+
+            modelBuilder.Entity("CliniSys.Domain.Entities.DoctorWorkingPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId");
+
+                    b.ToTable("DoctorWorkingPeriods");
+                });
+
             modelBuilder.Entity("CliniSys.Domain.Entities.HealthPlan", b =>
                 {
                     b.Property<Guid>("Id")
@@ -621,6 +672,24 @@ namespace CliniSys.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CliniSys.Domain.Entities.DoctorTimeOff", b =>
+                {
+                    b.HasOne("CliniSys.Domain.Entities.Doctor", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CliniSys.Domain.Entities.DoctorWorkingPeriod", b =>
+                {
+                    b.HasOne("CliniSys.Domain.Entities.Doctor", null)
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CliniSys.Domain.Entities.Patient", b =>

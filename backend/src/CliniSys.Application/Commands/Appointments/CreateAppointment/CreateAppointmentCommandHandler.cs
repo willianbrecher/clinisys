@@ -1,6 +1,7 @@
 using CliniSys.Application.Common.Exceptions;
 using CliniSys.Application.Common.Interfaces;
 using CliniSys.Application.Common.Interfaces.Repositories;
+using CliniSys.Application.Common.Scheduling;
 using CliniSys.Domain.Entities;
 using CliniSys.Domain.Enums;
 
@@ -11,17 +12,20 @@ public class CreateAppointmentCommandHandler : ICommandHandler<CreateAppointment
 {
     private readonly IAppointmentRepository _appointments;
     private readonly IClinicSettingsRepository _settings;
+    private readonly IDoctorAvailabilityRepository _availability;
 
     /// <summary>Initialises the handler.</summary>
     /// <param name="appointments">Appointment repository.</param>
     /// <param name="settings">Clinic settings repository for open hours validation.</param>
+    /// <param name="availability">Doctor availability repository.</param>
     public CreateAppointmentCommandHandler(
-        IAppointmentRepository appointments, IClinicSettingsRepository settings)
+        IAppointmentRepository appointments, IClinicSettingsRepository settings,
+        IDoctorAvailabilityRepository availability)
     {
-        _appointments = appointments; _settings = settings;
+        _appointments = appointments; _settings = settings; _availability = availability;
     }
 
-    /// <summary>Validates open hours and overlap, then creates the appointment.</summary>
+    /// <summary>Validates open hours, doctor availability and overlap, then creates the appointment.</summary>
     /// <param name="request">Appointment data.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The new appointment's <see cref="Guid"/>.</returns>
@@ -29,6 +33,11 @@ public class CreateAppointmentCommandHandler : ICommandHandler<CreateAppointment
     {
         var clinic = await _settings.GetSingletonAsync(cancellationToken);
         ValidateOpenHours(request.StartsAt, request.DurationMinutes, clinic);
+
+        var periods = await _availability.GetWorkingPeriodsAsync(request.DoctorId, cancellationToken);
+        var timeOff = await _availability.GetTimeOffAsync(
+            request.DoctorId, request.StartsAt, request.StartsAt.AddMinutes(request.DurationMinutes), cancellationToken);
+        DoctorAvailabilityPolicy.EnsureAvailable(request.StartsAt, request.DurationMinutes, periods, timeOff);
 
         var date = DateOnly.FromDateTime(request.StartsAt);
         var existing = await _appointments.GetByDoctorAndDateAsync(request.DoctorId, date, cancellationToken);

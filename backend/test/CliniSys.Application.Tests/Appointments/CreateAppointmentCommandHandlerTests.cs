@@ -16,6 +16,7 @@ public class CreateAppointmentCommandHandlerTests
 
     private IAppointmentRepository _appointments = null!;
     private IClinicSettingsRepository _settings = null!;
+    private IDoctorAvailabilityRepository _availability = null!;
     private CreateAppointmentCommandHandler _sut = null!;
 
     [SetUp]
@@ -25,7 +26,9 @@ public class CreateAppointmentCommandHandlerTests
         _settings = Substitute.For<IClinicSettingsRepository>();
         _settings.GetSingletonAsync(Arg.Any<CancellationToken>()).Returns(Builders.ClinicSettings());
         GivenExisting();
-        _sut = new CreateAppointmentCommandHandler(_appointments, _settings);
+        _availability = Substitute.For<IDoctorAvailabilityRepository>();
+        GivenAvailability();
+        _sut = new CreateAppointmentCommandHandler(_appointments, _settings, _availability);
     }
 
     [Test]
@@ -133,6 +136,43 @@ public class CreateAppointmentCommandHandlerTests
         _appointments.GetByDoctorAndDateAsync(
                 Arg.Any<Guid>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
             .Returns(existing.ToList());
+
+    [Test]
+    public async Task Handle_WhenDoctorDoesNotWorkThen_ThrowsConflictWithoutSaving()
+    {
+        GivenAvailability(periods: [Builders.WorkingPeriod(startTime: new TimeOnly(14, 0))]);
+
+        await ShouldConflict(Builders.CreateAppointmentCommand(), "*does not work at that time*");
+    }
+
+    [Test]
+    public async Task Handle_WhenDoctorIsOnTimeOff_ThrowsConflictWithoutSaving()
+    {
+        GivenAvailability(timeOff: [Builders.TimeOff()]);
+
+        await ShouldConflict(Builders.CreateAppointmentCommand(), "*on time off*");
+    }
+
+    [Test]
+    public async Task Handle_ChecksAvailabilityOfTheRequestedDoctorAndTime()
+    {
+        var command = Builders.CreateAppointmentCommand(durationMinutes: 45);
+
+        await _sut.Handle(command, CancellationToken.None);
+
+        await _availability.Received(1).GetWorkingPeriodsAsync(command.DoctorId, Arg.Any<CancellationToken>());
+        await _availability.Received(1).GetTimeOffAsync(
+            command.DoctorId, command.StartsAt, command.StartsAt.AddMinutes(45), Arg.Any<CancellationToken>());
+    }
+
+    private void GivenAvailability(DoctorWorkingPeriod[]? periods = null, DoctorTimeOff[]? timeOff = null)
+    {
+        _availability.GetWorkingPeriodsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns((periods ?? []).ToList());
+        _availability.GetTimeOffAsync(
+                Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns((timeOff ?? []).ToList());
+    }
 
     private async Task ShouldConflict(CreateAppointmentCommand command, string message)
     {

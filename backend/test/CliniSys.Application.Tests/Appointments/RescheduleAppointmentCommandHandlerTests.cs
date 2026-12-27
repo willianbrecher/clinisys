@@ -15,6 +15,7 @@ public class RescheduleAppointmentCommandHandlerTests
     private static readonly DateTime Monday = Builders.FutureStart.Date;
 
     private IAppointmentRepository _appointments = null!;
+    private IDoctorAvailabilityRepository _availability = null!;
     private Appointment _appointment = null!;
     private RescheduleAppointmentCommandHandler _sut = null!;
 
@@ -27,7 +28,9 @@ public class RescheduleAppointmentCommandHandlerTests
         GivenExisting(_appointment);
         var settings = Substitute.For<IClinicSettingsRepository>();
         settings.GetSingletonAsync(Arg.Any<CancellationToken>()).Returns(Builders.ClinicSettings());
-        _sut = new RescheduleAppointmentCommandHandler(_appointments, settings);
+        _availability = Substitute.For<IDoctorAvailabilityRepository>();
+        GivenAvailability();
+        _sut = new RescheduleAppointmentCommandHandler(_appointments, settings, _availability);
     }
 
     [Test]
@@ -102,6 +105,35 @@ public class RescheduleAppointmentCommandHandlerTests
         await _appointments.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Test]
+    public async Task Handle_WhenDoctorDoesNotWorkThen_ThrowsConflictWithoutSaving()
+    {
+        GivenAvailability(periods: [Builders.WorkingPeriod(startTime: new TimeOnly(14, 0))]);
+
+        await ShouldConflict(Command(Builders.FutureStart.AddHours(1)), "*does not work at that time*");
+    }
+
+    [Test]
+    public async Task Handle_WhenDoctorIsOnTimeOff_ThrowsConflictWithoutSaving()
+    {
+        GivenAvailability(timeOff: [Builders.TimeOff()]);
+
+        await ShouldConflict(Command(Builders.FutureStart.AddHours(1)), "*on time off*");
+    }
+
+    [Test]
+    public async Task Handle_ChecksAvailabilityOfTheAppointmentsDoctorAtTheNewTime()
+    {
+        var newStart = Builders.FutureStart.AddHours(1);
+
+        await _sut.Handle(Command(newStart, 45), CancellationToken.None);
+
+        await _availability.Received(1).GetWorkingPeriodsAsync(
+            _appointment.DoctorId, Arg.Any<CancellationToken>());
+        await _availability.Received(1).GetTimeOffAsync(
+            _appointment.DoctorId, newStart, newStart.AddMinutes(45), Arg.Any<CancellationToken>());
+    }
+
     private RescheduleAppointmentCommand Command(DateTime startsAt, int durationMinutes = 30) =>
         Builders.RescheduleAppointmentCommand(_appointment.Id, startsAt, durationMinutes);
 
@@ -109,6 +141,15 @@ public class RescheduleAppointmentCommandHandlerTests
         _appointments.GetByDoctorAndDateAsync(
                 Arg.Any<Guid>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
             .Returns(existing.ToList());
+
+    private void GivenAvailability(DoctorWorkingPeriod[]? periods = null, DoctorTimeOff[]? timeOff = null)
+    {
+        _availability.GetWorkingPeriodsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns((periods ?? []).ToList());
+        _availability.GetTimeOffAsync(
+                Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns((timeOff ?? []).ToList());
+    }
 
     private async Task ShouldConflict(RescheduleAppointmentCommand command, string message)
     {
