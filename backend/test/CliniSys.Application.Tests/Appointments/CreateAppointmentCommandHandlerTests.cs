@@ -14,6 +14,8 @@ public class CreateAppointmentCommandHandlerTests
 {
     private static readonly DateTime Monday = Builders.FutureStart.Date;
 
+    private static readonly DateTimeOffset Now = new(2099, 5, 20, 12, 0, 0, TimeSpan.Zero);
+
     private IAppointmentRepository _appointments = null!;
     private IClinicSettingsRepository _settings = null!;
     private IDoctorAvailabilityRepository _availability = null!;
@@ -30,7 +32,7 @@ public class CreateAppointmentCommandHandlerTests
         _availability = Substitute.For<IDoctorAvailabilityRepository>();
         GivenAvailability();
         _types = Substitute.For<IAppointmentTypeRepository>();
-        _sut = new CreateAppointmentCommandHandler(_appointments, _settings, _availability, _types);
+        _sut = new CreateAppointmentCommandHandler(_appointments, _settings, _availability, _types, new FixedTimeProvider(Now));
     }
 
     [Test]
@@ -45,6 +47,7 @@ public class CreateAppointmentCommandHandlerTests
         id.Should().NotBeEmpty();
         added.Should().NotBeNull();
         added!.Id.Should().Be(id);
+        added.ScheduledAt.Should().Be(Now.UtcDateTime);
         added.PatientId.Should().Be(command.PatientId);
         added.DoctorId.Should().Be(command.DoctorId);
         added.StartsAt.Should().Be(command.StartsAt);

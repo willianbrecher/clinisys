@@ -14,17 +14,20 @@ public class CreateAppointmentCommandHandler : ICommandHandler<CreateAppointment
     private readonly IClinicSettingsRepository _settings;
     private readonly IDoctorAvailabilityRepository _availability;
     private readonly IAppointmentTypeRepository _types;
+    private readonly TimeProvider _time;
 
     /// <summary>Initialises the handler.</summary>
     /// <param name="appointments">Appointment repository.</param>
     /// <param name="settings">Clinic settings repository for open hours validation.</param>
     /// <param name="availability">Doctor availability repository.</param>
     /// <param name="types">Appointment type repository.</param>
+    /// <param name="time">Source of the current instant.</param>
     public CreateAppointmentCommandHandler(
         IAppointmentRepository appointments, IClinicSettingsRepository settings,
-        IDoctorAvailabilityRepository availability, IAppointmentTypeRepository types)
+        IDoctorAvailabilityRepository availability, IAppointmentTypeRepository types, TimeProvider time)
     {
         _appointments = appointments; _settings = settings; _availability = availability; _types = types;
+        _time = time;
     }
 
     /// <summary>Validates open hours, doctor availability, overlap and type, then creates the appointment.</summary>
@@ -51,7 +54,8 @@ public class CreateAppointmentCommandHandler : ICommandHandler<CreateAppointment
         var appointment = new Appointment
         {
             Id = Guid.NewGuid(), PatientId = request.PatientId, DoctorId = request.DoctorId,
-            StartsAt = request.StartsAt, DurationMinutes = request.DurationMinutes, Notes = request.Notes,
+            StartsAt = request.StartsAt, ScheduledAt = _time.GetUtcNow().UtcDateTime,
+            DurationMinutes = request.DurationMinutes, Notes = request.Notes,
             AppointmentTypeId = request.AppointmentTypeId
         };
         await _appointments.AddAsync(appointment, cancellationToken);

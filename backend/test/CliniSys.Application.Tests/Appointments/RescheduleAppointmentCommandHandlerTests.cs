@@ -14,6 +14,8 @@ public class RescheduleAppointmentCommandHandlerTests
 {
     private static readonly DateTime Monday = Builders.FutureStart.Date;
 
+    private static readonly DateTimeOffset Now = new(2099, 5, 20, 12, 0, 0, TimeSpan.Zero);
+
     private IAppointmentRepository _appointments = null!;
     private IDoctorAvailabilityRepository _availability = null!;
     private IAppointmentTypeRepository _types = null!;
@@ -32,7 +34,7 @@ public class RescheduleAppointmentCommandHandlerTests
         _availability = Substitute.For<IDoctorAvailabilityRepository>();
         GivenAvailability();
         _types = Substitute.For<IAppointmentTypeRepository>();
-        _sut = new RescheduleAppointmentCommandHandler(_appointments, settings, _availability, _types);
+        _sut = new RescheduleAppointmentCommandHandler(_appointments, settings, _availability, _types, new FixedTimeProvider(Now));
     }
 
     [Test]
@@ -48,6 +50,20 @@ public class RescheduleAppointmentCommandHandlerTests
             _appointment.DoctorId, DateOnly.FromDateTime(newStart), Arg.Any<CancellationToken>());
         _appointments.Received(1).Update(_appointment);
         await _appointments.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [TestCase(1, true)]
+    [TestCase(0, false)]
+    public async Task Handle_UpdatesScheduledAtOnlyWhenTheTimeChanges(int daysLater, bool changes)
+    {
+        var before = _appointment.ScheduledAt;
+
+        await _sut.Handle(
+            Builders.RescheduleAppointmentCommand(
+                _appointment.Id, Builders.FutureStart.AddDays(daysLater), 45, "New notes"),
+            CancellationToken.None);
+
+        _appointment.ScheduledAt.Should().Be(changes ? Now.UtcDateTime : before);
     }
 
     [TestCase("Bring exams", "Bring exams")]

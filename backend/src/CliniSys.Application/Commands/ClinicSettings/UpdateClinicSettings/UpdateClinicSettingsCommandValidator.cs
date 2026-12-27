@@ -5,6 +5,8 @@ namespace CliniSys.Application.Commands.ClinicSettings.UpdateClinicSettings;
 /// <summary>Validates <see cref="UpdateClinicSettingsCommand"/>.</summary>
 public class UpdateClinicSettingsCommandValidator : AbstractValidator<UpdateClinicSettingsCommand>
 {
+    private const string SingleLineMessage = "{PropertyName} must be a single line of text.";
+
     /// <summary>Defines validation rules.</summary>
     public UpdateClinicSettingsCommandValidator()
     {
@@ -17,7 +19,15 @@ public class UpdateClinicSettingsCommandValidator : AbstractValidator<UpdateClin
             .Must(id => TimeZoneInfo.TryFindSystemTimeZoneById(id!, out var zone) && zone.HasIanaId)
             .When(x => x.TimeZoneId is not null)
             .WithMessage("TimeZoneId must be a valid IANA time zone.");
+        RuleFor(x => x.Name).MaximumLength(200).Must(BeSingleLine).WithMessage(SingleLineMessage);
+        RuleFor(x => x.Address).MaximumLength(300).Must(BeSingleLine).WithMessage(SingleLineMessage);
+        RuleFor(x => x.Phone).MaximumLength(30).Must(BeSingleLine).WithMessage(SingleLineMessage);
+        RuleFor(x => x.ReminderHoursBefore).InclusiveBetween(1, 168);
+        RuleFor(x => x.ReminderLanguage).Must(l => l is null or "en-US" or "pt-BR" or "es-ES")
+            .WithMessage("ReminderLanguage must be one of: en-US, pt-BR, es-ES.");
     }
+
+    private static bool BeSingleLine(string? v) => v is null || !v.Any(char.IsControl);
 
     private static bool IsValidImage(string? v)
     {

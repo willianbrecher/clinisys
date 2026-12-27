@@ -51,7 +51,7 @@ public class PatientsController : ControllerBase
     {
         var id = await _mediator.Send(new CreatePatientCommand(
             request.FullName, request.DateOfBirth, request.Phone, request.Email, request.Notes,
-            request.HealthPlanId, request.HealthPlanNumber), ct);
+            request.HealthPlanId, request.HealthPlanNumber, request.ReceivesReminders), ct);
         return CreatedAtAction(nameof(GetById), new { id }, new { id });
     }
 
@@ -66,7 +66,7 @@ public class PatientsController : ControllerBase
     {
         await _mediator.Send(new UpdatePatientCommand(
             id, request.FullName, request.DateOfBirth, request.Phone, request.Email, request.Notes,
-            request.HealthPlanId, request.HealthPlanNumber), ct);
+            request.HealthPlanId, request.HealthPlanNumber, request.ReceivesReminders), ct);
         return NoContent();
     }
 

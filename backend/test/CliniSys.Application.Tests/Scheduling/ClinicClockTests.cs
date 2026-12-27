@@ -28,9 +28,4 @@ public class ClinicClockTests
         now.Should().Be(DateTime.Parse(expected));
         now.Kind.Should().Be(DateTimeKind.Unspecified);
     }
-
-    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => utcNow;
-    }
 }

@@ -14,17 +14,20 @@ public class RescheduleAppointmentCommandHandler : ICommandHandler<RescheduleApp
     private readonly IClinicSettingsRepository _settings;
     private readonly IDoctorAvailabilityRepository _availability;
     private readonly IAppointmentTypeRepository _types;
+    private readonly TimeProvider _time;
 
     /// <summary>Initialises the handler.</summary>
     /// <param name="appointments">Appointment repository.</param>
     /// <param name="settings">Clinic settings repository.</param>
     /// <param name="availability">Doctor availability repository.</param>
     /// <param name="types">Appointment type repository.</param>
+    /// <param name="time">Source of the current instant.</param>
     public RescheduleAppointmentCommandHandler(
         IAppointmentRepository appointments, IClinicSettingsRepository settings,
-        IDoctorAvailabilityRepository availability, IAppointmentTypeRepository types)
+        IDoctorAvailabilityRepository availability, IAppointmentTypeRepository types, TimeProvider time)
     {
         _appointments = appointments; _settings = settings; _availability = availability; _types = types;
+        _time = time;
     }
 
     /// <summary>Validates open hours, doctor availability, overlap (excluding self) and any new type, then updates StartsAt, Duration, Notes and type.</summary>
@@ -70,6 +73,8 @@ public class RescheduleAppointmentCommandHandler : ICommandHandler<RescheduleApp
         if (request.AppointmentTypeId is { } typeId && typeId != appointment.AppointmentTypeId)
             await _types.EnsureAssignableAsync(typeId, cancellationToken);
 
+        if (appointment.StartsAt != request.StartsAt)
+            appointment.ScheduledAt = _time.GetUtcNow().UtcDateTime;
         appointment.StartsAt          = request.StartsAt;
         appointment.DurationMinutes   = request.DurationMinutes;
         appointment.Notes             = request.Notes ?? appointment.Notes;

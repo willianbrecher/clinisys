@@ -23,6 +23,7 @@ public class GetPatientByIdQueryHandler : IQueryHandler<GetPatientByIdQuery, Pat
             ? null
             : new PatientModel(patient.Id, patient.FullName, patient.DateOfBirth,
                 patient.Phone, patient.Email, patient.Notes, patient.IsActive,
-                patient.HealthPlanId, patient.HealthPlan?.Name, patient.HealthPlanNumber);
+                patient.HealthPlanId, patient.HealthPlan?.Name, patient.HealthPlanNumber,
+                patient.ReceivesReminders);
     }
 }
