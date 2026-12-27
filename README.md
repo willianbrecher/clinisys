@@ -74,10 +74,12 @@ Once the containers are healthy:
 
 - **App** → http://localhost:3000
 - **API** → http://localhost:8080
-- **Swagger** → http://localhost:8080/swagger
 
 Default admin credentials: `admin@clinisys.local` / `Admin@12345`
 **Change the admin password after first login.**
+
+> **Before letting other machines reach CliniSys**, put it behind a reverse proxy that provides HTTPS.
+> The containers only speak HTTP, so without one, passwords and patient data travel unencrypted.
 
 To stop:
 ```bash
@@ -130,12 +132,19 @@ to Docker.
 
 ```bash
 cd backend/src/CliniSys.Api
+export ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=clinisys;Username=clinisys;Password=changeme"
 dotnet run
 ```
+
+Use the database name, user and password from your `.env`. Without this variable, the API connects as
+`postgres` / `postgres`.
 
 API: http://localhost:5110 · Swagger: http://localhost:5110/swagger
 
 The API auto-applies migrations and seeds the admin account on first run.
+
+On macOS, the system may ask to let the API use a key named "OpenIddict Server…". These are local
+development certificates that sign the logins, so allow it; logging in fails with an error 500 otherwise.
 
 ### 3. Start the frontend
 
@@ -160,7 +169,7 @@ Copy `.env.example` to `.env` and adjust as needed:
 | `POSTGRES_USER` | Database user | `clinisys` |
 | `POSTGRES_PASSWORD` | Database password | `changeme` |
 | `POSTGRES_DB` | Database name | `clinisys` |
-| `AUTH_DISABLE_TRANSPORT_SECURITY` | Set `true` behind an HTTP-only reverse proxy | `false` |
+| `AUTH_DISABLE_TRANSPORT_SECURITY` | Lets users log in over HTTP. The Docker setup needs `true`, with a reverse proxy providing HTTPS when other machines can reach it | `true` |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated list of origins allowed to call the API (e.g. the deployed frontend URL) | `http://localhost:5173` |
 | `LOG_FILE_PATH` | Path inside the container for the rolling API log file; the date is inserted before `.log` | `/app/logs/clinisys-.log` |
 | `EMAIL_HOST` | Mail server for appointment reminders; leave empty to run without email | — |
