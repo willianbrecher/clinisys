@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CliniSys.Api.Extensions;
 using CliniSys.Api.Requests.Appointments;
 using CliniSys.Application.Commands.Appointments.CreateAppointment;
 using CliniSys.Application.Commands.Appointments.RescheduleAppointment;
@@ -60,7 +61,7 @@ public class AppointmentsController : ControllerBase
     /// <returns>The clinic's current date and its waiting room.</returns>
     [HttpGet("waiting-room")]
     public async Task<IActionResult> GetWaitingRoom([FromQuery] Guid? doctorId, CancellationToken ct) =>
-        TryGetActingDoctorId(out var actingDoctorId)
+        User.TryGetActingDoctorId(out var actingDoctorId)
             ? Ok(await _mediator.Send(new GetWaitingRoomQuery(actingDoctorId ?? doctorId), ct))
             : Forbid();
 
@@ -100,7 +101,7 @@ public class AppointmentsController : ControllerBase
     public async Task<IActionResult> UpdateStatus(
         [FromRoute] Guid id, [FromBody] UpdateAppointmentStatusRequest request, CancellationToken ct)
     {
-        if (!TryGetActingDoctorId(out var actingDoctorId)) return Forbid();
+        if (!User.TryGetActingDoctorId(out var actingDoctorId)) return Forbid();
         await _mediator.Send(new UpdateAppointmentStatusCommand(id, request.Status, actingDoctorId), ct);
         return NoContent();
     }
@@ -114,17 +115,8 @@ public class AppointmentsController : ControllerBase
     public async Task<IActionResult> UndoStatus(
         [FromRoute] Guid id, [FromBody] UndoAppointmentStatusRequest request, CancellationToken ct)
     {
-        if (!TryGetActingDoctorId(out var actingDoctorId)) return Forbid();
+        if (!User.TryGetActingDoctorId(out var actingDoctorId)) return Forbid();
         await _mediator.Send(new UndoAppointmentStatusCommand(id, request.Status, actingDoctorId), ct);
         return NoContent();
-    }
-
-    // False for a doctor account without a linked doctor, which can't act on any appointment.
-    private bool TryGetActingDoctorId(out Guid? doctorId)
-    {
-        doctorId = Guid.TryParse(User.FindFirstValue("doctorId"), out var id) ? id : null;
-        if (User.FindFirstValue("role") == "Doctor") return doctorId is not null;
-        doctorId = null;
-        return true;
     }
 }
