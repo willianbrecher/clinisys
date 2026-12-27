@@ -15,8 +15,9 @@ CliniSys gives a clinic everything it needs to manage its day-to-day operations:
 - **Doctor profiles** — link doctor accounts to their specialty, and set each one's weekly working hours and time off
 - **Appointment types** — define the kinds of visit the clinic offers, each with a default duration and a color, to speed up booking and tell them apart on the calendar
 - **Appointment scheduling** — book, reschedule, cancel, and track appointments on a day/week/month calendar view, with guardrails against past dates, out-of-hours slots, and times when the doctor isn't available
+- **Appointment reminders** — email patients before their appointments, in the clinic's language, and see on each appointment whether the reminder was sent
 - **User management** — create Staff and Doctor accounts, reset passwords, and deactivate users
-- **Clinic settings** — configure working hours, open days, time zone, and clinic logo
+- **Clinic settings** — configure the clinic's name, contact details, and logo, its working hours, open days, and time zone, and the appointment reminders
 - **Account settings** — each user can set their own profile picture, display language, and color theme
 
 ### Who it is for
@@ -41,6 +42,7 @@ Patients are records only — they do not have login accounts.
 - Entity Framework Core 8 + PostgreSQL 16
 - OpenIddict 5 — OAuth 2.0 password flow, JWT tokens
 - ASP.NET Core Identity
+- MailKit — appointment reminders by email
 - Serilog — structured logging to console and a rolling file
 
 **Frontend**

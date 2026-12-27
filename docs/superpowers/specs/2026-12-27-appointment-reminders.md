@@ -1,7 +1,7 @@
 # CliniSys — Appointment Reminders by Email Spec
 
 Date: 2026-12-27
-Status: Approved 2026-12-27 — not yet implemented
+Status: Shipped — PRs [#92](https://github.com/willianbrecher/clinisys/pull/92) (docs), [#93](https://github.com/willianbrecher/clinisys/pull/93) and [#94](https://github.com/willianbrecher/clinisys/pull/94) (backend), [#95](https://github.com/willianbrecher/clinisys/pull/95) (configuration) and [#98](https://github.com/willianbrecher/clinisys/pull/98) (frontend), all merged by 2026-12-27
 Plan: [2026-12-27-appointment-reminders.md](../plans/2026-12-27-appointment-reminders.md)
 Issue: [#70](https://github.com/willianbrecher/clinisys/issues/70)
 
@@ -99,14 +99,15 @@ leaves the reminders pending.
 - An error in one reminder doesn't stop the others. An error in a pass is logged and the next pass runs
   normally; left unhandled, it would shut down the whole API.
 - Before a retry, the appointment and patient are checked again. If the appointment was cancelled, moved
-  or has started, the reminder is closed as failed with its last reason.
+  or has started, the reminder is closed as failed with its last reason. If the patient has since opted
+  out, become inactive or lost their email, it is closed as skipped with that reason.
 
 ### 4.3 Failures
 
 | What happened | Result |
 |---|---|
 | Can't connect or sign in, or the server refuses temporarily (4xx) | `Retrying`: up to 3 attempts, 5 and 15 minutes apart, then `Failed` (`MailServer`) |
-| The server refuses permanently (5xx) | `Failed` (`Rejected`) |
+| The server refuses permanently (5xx), or the address is invalid or not supported by the server | `Failed` (`Rejected`) |
 | The connection drops while the message is being sent | `Failed` (`Interrupted`), since it may have been accepted |
 
 Skip reasons are `BookedTooLate`, `OptedOut`, `NoEmail` and `InactivePatient`.
@@ -121,6 +122,8 @@ Skip reasons are `BookedTooLate`, `OptedOut`, `NoEmail` and `InactivePatient`.
   (`None`, `StartTls` or `Tls`), `Email__Username`, `Email__Password` and `Email__FromAddress`. The
   server counts as configured when the host and sender address are set. Username and password are
   optional, for servers that don't need them.
+- An invalid port, security mode or sender address stops the API at startup, instead of falling back to
+  something else, such as an unencrypted connection.
 - Connecting and sending time out after 30 seconds.
 - **Logs contain the appointment ID, the result and the server's status code only.** They never contain
   credentials, the patient's name or address, or the server's reply, which often repeats the address.
@@ -149,6 +152,7 @@ Plain text, in the clinic's language, with the clinic name as the sender name:
 - Empty address or phone lines are left out.
 - The message never includes the appointment type, the doctor's specialty or the notes. Email can be
   read by other people, and those would reveal health information.
+- The production image includes `icu-data-full`. Without it, Alpine only has English date formats.
 - Texts live in the existing `Locales` files. `IMessageLocalizer` reads the language of the current
   request, which doesn't exist here, so the sender picks the language explicitly.
 
@@ -182,17 +186,19 @@ Plain text, in the clinic's language, with the clinic name as the sender name:
 - New fields for the clinic's name, address and phone.
 - New **Reminders** section with an on/off checkbox, the hours before and the language.
 - The page must show the API's message when saving fails, instead of today's generic one, so Admin
-  knows what is missing.
+  knows what is missing. Those messages are in English, like the API's others.
+- Save is disabled until the settings load, so a failed load can't overwrite them.
 
 ### 5.2 Patient form
 
-A **Receives appointment reminders by email** checkbox, checked for new patients.
+A **Receives appointment reminders by email** checkbox, checked for new patients. Save is disabled until
+an existing patient loads, so an opted-out patient can't be opted in again by accident.
 
 ### 5.3 Appointment form
 
 One line with the reminder's result, on the edit and detail views, for example "Reminder sent on
-01/04/2027, 14:30" or "Reminder not sent: the patient has no email". Times use the clinic's time zone.
-Nothing is shown before the reminder is processed.
+01/04/2027, 14:30" or "Reminder not sent: the patient had no email". Times use the clinic's time zone.
+Nothing is shown before the reminder is processed. `Sending` and `Retrying` both show as being sent.
 
 ### 5.4 Locales
 
@@ -214,6 +220,9 @@ NUnit, with a fake clock and mail sender:
 
 Against PostgreSQL and Mailpit: a reminder arrives once, also after restarting the API and with two
 instances running; the migration keeps existing data; and a mail server that is down is retried.
+
+Not tested: a real mail provider, and a successful `StartTls` or `Tls` connection. Mailpit was used without
+encryption.
 
 ## 7. Non-goals
 
