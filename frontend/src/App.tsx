@@ -14,6 +14,7 @@ import { AppointmentTypesPage } from "@/features/appointmentTypes/AppointmentTyp
 import { AppointmentTypeFormContent } from "@/features/appointmentTypes/AppointmentTypeFormContent";
 import { AppointmentsPage } from "@/features/appointments/AppointmentsPage";
 import { AppointmentFormContent } from "@/features/appointments/AppointmentFormContent";
+import { ReportsPage } from "@/features/reports/ReportsPage";
 import { UsersPage } from "@/features/users/UsersPage";
 import { UserFormContent } from "@/features/users/UserFormContent";
 import { SettingsPage } from "@/features/settings/SettingsPage";
@@ -52,6 +53,8 @@ export default function App() {
           <Route path=":id/edit"   element={<AppointmentFormContent />} />
           <Route path=":id/detail" element={<AppointmentFormContent />} />
         </Route>
+
+        <Route path="reports" element={<ReportsPage />} />
 
         <Route path="appointment-types"
           element={<ProtectedRoute allowedRoles={["Admin"]}><AppointmentTypesPage /></ProtectedRoute>}>
