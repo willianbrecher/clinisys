@@ -1,7 +1,7 @@
 # CliniSys — Clinic Time Zone Spec
 
 Date: 2026-12-26
-Status: Approved 2026-12-26 — in progress; display fix (§5.1) in PR [#75](https://github.com/willianbrecher/clinisys/pull/75)
+Status: Shipped — PRs [#75](https://github.com/willianbrecher/clinisys/pull/75), [#77](https://github.com/willianbrecher/clinisys/pull/77) and [#78](https://github.com/willianbrecher/clinisys/pull/78), all merged by 2026-12-27
 Plan: [2026-12-26-clinic-time-zone.md](../plans/2026-12-26-clinic-time-zone.md)
 Issue: [#74](https://github.com/willianbrecher/clinisys/issues/74)
 
