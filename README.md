@@ -15,7 +15,7 @@ CliniSys gives a clinic everything it needs to manage its day-to-day operations:
 - **Doctor profiles** — link doctor accounts to their specialty and manage their availability
 - **Appointment scheduling** — book, reschedule, cancel, and track appointments on a day/week/month calendar view, with guardrails against past dates and out-of-hours slots
 - **User management** — create Staff and Doctor accounts, reset passwords, and deactivate users
-- **Clinic settings** — configure working hours, open days, and clinic logo
+- **Clinic settings** — configure working hours, open days, time zone, and clinic logo
 - **Account settings** — each user can set their own profile picture, display language, and color theme
 
 ### Who it is for
