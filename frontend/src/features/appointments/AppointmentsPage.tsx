@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate, useOutlet, Outlet } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import FullCalendar from "@fullcalendar/react";
-import type { EventSourceFuncArg, EventInput } from "@fullcalendar/core";
+import type { EventSourceFuncArg, EventInput, EventMountArg } from "@fullcalendar/core";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
@@ -16,9 +16,13 @@ import { getAppointments } from "@/api/appointments";
 import { getClinicSettings } from "@/api/clinicSettings";
 import { getDoctorAvailability } from "@/api/doctorAvailability";
 import { getDoctors } from "@/api/doctors";
+import { getAppointmentTypes } from "@/api/appointmentTypes";
+import { AppointmentTypeLabel } from "@/features/appointmentTypes/AppointmentTypeLabel";
 import { deriveOpenDays, isWithinOpenHours } from "./clinicHours";
 import { coversWholeDays, findAvailabilityProblem, isUnavailableAllDay } from "./doctorAvailability";
-import type { AppointmentModel, ClinicSettingsModel, DoctorAvailabilityModel, DoctorModel, TimeOffModel } from "@/api/types";
+import type {
+  AppointmentModel, AppointmentTypeModel, ClinicSettingsModel, DoctorAvailabilityModel, DoctorModel, TimeOffModel,
+} from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import { toLocalDateString } from "@/lib/date";
 
@@ -48,6 +52,17 @@ function toBackgroundEvent(timeOff: TimeOffModel, fallbackTitle: string): EventI
   };
 }
 
+function drawTypeStripe({ event, el }: EventMountArg) {
+  const color = (event.extendedProps.appointment as AppointmentModel | undefined)?.appointmentTypeColor;
+  if (!color) return;
+  el.style.borderLeft = `6px solid ${color}`;
+  el.style.paddingLeft = "3px";
+  // Narrow events cut the text off before the type's name.
+  el.title = event.title;
+  // A background image, because FullCalendar sets the background color and the shadow itself.
+  el.style.backgroundImage = "linear-gradient(to right, rgba(255, 255, 255, 0.9) 1px, transparent 1px)";
+}
+
 // The backend stores/compares appointment times as naive wall-clock values (matching the
 // datetime-local inputs used to create them), so calendar range queries must use the same
 // naive shape — a UTC-offset-qualified string here would get converted against the server's
@@ -71,6 +86,8 @@ export function AppointmentsPage() {
   const [calendarKey, setCalendarKey] = useState(0);
   const [doctors, setDoctors] = useState<DoctorModel[]>([]);
   const [doctorFilter, setDoctorFilter] = useState("");
+  const [types, setTypes] = useState<AppointmentTypeModel[]>([]);
+  const [typeFilter, setTypeFilter] = useState("");
   const [loadedAvailability, setLoadedAvailability] =
     useState<{ doctorId: string; data: DoctorAvailabilityModel } | null>(null);
   const latestListRequest = useRef(0);
@@ -82,6 +99,7 @@ export function AppointmentsPage() {
 
   useEffect(() => {
     getClinicSettings().then(setSettings).catch(() => {});
+    getAppointmentTypes(true).then(setTypes).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -91,12 +109,14 @@ export function AppointmentsPage() {
 
   const loadList = useCallback(() => {
     const request = ++latestListRequest.current;
-    getAppointments({ doctorId: viewedDoctorId, page: listPage, pageSize: 20 }).then((r) => {
+    getAppointments({
+      doctorId: viewedDoctorId, appointmentTypeId: typeFilter || undefined, page: listPage, pageSize: 20,
+    }).then((r) => {
       if (request !== latestListRequest.current) return;
       setData(r.items);
       setListTotal(r.totalPages);
     }).catch(() => {});
-  }, [viewedDoctorId, listPage]);
+  }, [viewedDoctorId, typeFilter, listPage]);
 
   const loadCalendar = useCallback((start: string, end: string) => {
     return getAppointments({
@@ -120,7 +140,7 @@ export function AppointmentsPage() {
         const timeOff = (loaded?.timeOff ?? []).map((o) => toBackgroundEvent(o, timeOffTitle));
         successCb([...timeOff, ...items.map((a) => ({
           id: a.id,
-          title: `${a.patientName} (${a.doctorName})`,
+          title: `${a.patientName} (${a.doctorName})${a.appointmentTypeName ? ` · ${a.appointmentTypeName}` : ""}`,
           start: a.startsAt,
           end: new Date(new Date(a.startsAt).getTime() + a.durationMinutes * 60000).toISOString(),
           backgroundColor: STATUS_COLORS[a.status],
@@ -146,6 +166,9 @@ export function AppointmentsPage() {
     else navigate(`/appointments/${a.id}/edit`, { state: { appointment: a } });
   };
 
+  const usesTypes = types.length > 0;
+  // Only in the list, because hiding appointments in the calendar would make booked times look free.
+  const showTypeFilter = usesTypes && tab === "list";
   const openDays = deriveOpenDays(settings);
 
   const FC_LOCALE_MAP: Record<string, string> = { "pt-BR": "pt-br", "es-ES": "es" };
@@ -186,16 +209,31 @@ export function AppointmentsPage() {
         </div>
       </div>
 
-      {role !== "Doctor" && (
-        <select
-          aria-label={t("appointments.doctor")}
-          className="w-full rounded border bg-background px-3 py-2 text-sm sm:w-64"
-          value={doctorFilter}
-          onChange={(e) => { setDoctorFilter(e.target.value); setListPage(1); }}
-        >
-          <option value="">{t("availability.allDoctors")}</option>
-          {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
-        </select>
+      {(role !== "Doctor" || showTypeFilter) && (
+        <div className="flex flex-wrap gap-2">
+          {role !== "Doctor" && (
+            <select
+              aria-label={t("appointments.doctor")}
+              className="w-full rounded border bg-background px-3 py-2 text-sm sm:w-64"
+              value={doctorFilter}
+              onChange={(e) => { setDoctorFilter(e.target.value); setListPage(1); }}
+            >
+              <option value="">{t("availability.allDoctors")}</option>
+              {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
+            </select>
+          )}
+          {showTypeFilter && (
+            <select
+              aria-label={t("appointments.type")}
+              className="w-full rounded border bg-background px-3 py-2 text-sm sm:w-64"
+              value={typeFilter}
+              onChange={(e) => { setTypeFilter(e.target.value); setListPage(1); }}
+            >
+              <option value="">{t("appointments.allTypes")}</option>
+              {types.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+            </select>
+          )}
+        </div>
       )}
 
       {tab === "list" && (
@@ -206,6 +244,7 @@ export function AppointmentsPage() {
                 <TableRow>
                   <TableHead>{t("appointments.patient")}</TableHead>
                   <TableHead>{t("appointments.doctor")}</TableHead>
+                  {usesTypes && <TableHead>{t("appointments.type")}</TableHead>}
                   <TableHead>{t("appointments.startsAt")}</TableHead>
                   <TableHead>{t("appointments.status")}</TableHead>
                   <TableHead>{t("common.actions")}</TableHead>
@@ -216,6 +255,11 @@ export function AppointmentsPage() {
                   <TableRow key={a.id}>
                     <TableCell>{a.patientName}</TableCell>
                     <TableCell>{a.doctorName}</TableCell>
+                    {usesTypes && (
+                      <TableCell>
+                        {a.appointmentTypeName && <AppointmentTypeLabel name={a.appointmentTypeName} color={a.appointmentTypeColor} />}
+                      </TableCell>
+                    )}
                     <TableCell>{new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" }).format(new Date(a.startsAt))}</TableCell>
                     <TableCell>
                       <span className="px-2 py-0.5 rounded-full text-xs text-white" style={{ background: STATUS_COLORS[a.status] }}>
@@ -230,7 +274,7 @@ export function AppointmentsPage() {
                   </TableRow>
                 ))}
                 {data.length === 0 && (
-                  <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-8">{t("common.noResults")}</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={usesTypes ? 6 : 5} className="text-center text-muted-foreground py-8">{t("common.noResults")}</TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -244,6 +288,9 @@ export function AppointmentsPage() {
                   <span className="px-2 py-0.5 rounded-full text-xs text-white" style={{ background: STATUS_COLORS[a.status] }}>{a.status}</span>
                 </div>
                 <p className="text-sm text-muted-foreground">{a.doctorName}</p>
+                {a.appointmentTypeName && (
+                  <p className="text-sm"><AppointmentTypeLabel name={a.appointmentTypeName} color={a.appointmentTypeColor} /></p>
+                )}
                 <p className="text-sm">{new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" }).format(new Date(a.startsAt))}</p>
                 <Button size="sm" variant="outline" className="w-full" onClick={() => openAppointment(a)}>
                   {role === "Doctor" ? t("common.view") : t("common.edit")}
@@ -302,6 +349,7 @@ export function AppointmentsPage() {
               const appt = info.event.extendedProps.appointment as AppointmentModel | undefined;
               if (appt) openAppointment(appt);
             }}
+            eventDidMount={drawTypeStripe}
             events={handleCalendarEvents}
             height="auto"
           />

@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getPatients } from "@/api/patients";
 import { getDoctors } from "@/api/doctors";
+import { getAppointmentTypes } from "@/api/appointmentTypes";
 import { getClinicSettings } from "@/api/clinicSettings";
 import { getDoctorAvailability } from "@/api/doctorAvailability";
 import { createAppointment, rescheduleAppointment, updateAppointmentStatus } from "@/api/appointments";
@@ -18,6 +19,7 @@ import { buildAppointmentSchema, statusSchema, type AppointmentFormData, type St
 import { findAvailabilityProblem, periodsOn } from "./doctorAvailability";
 import type {
   AppointmentModel, PatientModel, DoctorModel, AppointmentStatus, ClinicSettingsModel, DoctorAvailabilityModel,
+  AppointmentTypeModel,
 } from "@/api/types";
 import { useAuth } from "@/auth/AuthContext";
 import type { ModalContext } from "@/types/modal";
@@ -39,6 +41,7 @@ export function AppointmentFormContent() {
 
   const [patients, setPatients] = useState<PatientModel[]>([]);
   const [doctors, setDoctors] = useState<DoctorModel[]>([]);
+  const [types, setTypes] = useState<AppointmentTypeModel[]>([]);
   const [optionsLoaded, setOptionsLoaded] = useState(false);
   const [clinicSettings, setClinicSettings] = useState<ClinicSettingsModel | null>(null);
 
@@ -47,7 +50,7 @@ export function AppointmentFormContent() {
   const appointmentSchema = useMemo(
     () => buildAppointmentSchema(clinicSettings, availability), [clinicSettings, availability]);
 
-  const { register, handleSubmit, reset, watch, trigger, getFieldState, formState: { errors, isSubmitting } } = useForm<AppointmentFormData>({
+  const { register, handleSubmit, reset, watch, setValue, trigger, getFieldState, formState: { errors, isSubmitting } } = useForm<AppointmentFormData>({
     resolver: yupResolver(appointmentSchema) as unknown as Resolver<AppointmentFormData>,
   });
 
@@ -63,6 +66,19 @@ export function AppointmentFormContent() {
     ? periodsOn(availability.workingPeriods, new Date(`${startsAtDate}T00:00:00`).getDay())
     : [];
 
+  const currentTypeId = appointment?.appointmentTypeId;
+  const typeOptions: Pick<AppointmentTypeModel, "id" | "name">[] =
+    currentTypeId && !types.some((type) => type.id === currentTypeId)
+      ? [...types, { id: currentTypeId, name: appointment.appointmentTypeName ?? "" }]
+      : types;
+
+  const fillDuration = (typeId: string) => {
+    const type = types.find((x) => x.id === typeId);
+    if (!type) return;
+    setValue("durationMinutes", type.defaultDurationMinutes);
+    trigger((["durationMinutes", "startsAt"] as const).filter((field) => getFieldState(field).invalid));
+  };
+
   const { register: registerStatus, handleSubmit: handleStatusSubmit, formState: { isSubmitting: isStatusSubmitting } } = useForm<StatusFormData>({
     resolver: yupResolver(statusSchema),
     defaultValues: { status: appointment?.status },
@@ -72,6 +88,7 @@ export function AppointmentFormContent() {
     Promise.all([
       getPatients({ pageSize: 100 }).then((r) => setPatients(r.items)).catch(() => {}),
       getDoctors({ pageSize: 100 }).then((r) => setDoctors(r.items)).catch(() => {}),
+      getAppointmentTypes().then(setTypes).catch(() => {}),
     ]).finally(() => setOptionsLoaded(true));
   }, []);
 
@@ -88,9 +105,10 @@ export function AppointmentFormContent() {
         startsAt: appointment.startsAt.slice(0, 16),
         durationMinutes: appointment.durationMinutes,
         notes: appointment.notes ?? "",
+        appointmentTypeId: appointment.appointmentTypeId ?? "",
       });
     } else {
-      reset({ doctorId: defaultDoctorId ?? "", startsAt: defaultStartsAt?.slice(0, 16) ?? "", durationMinutes: 30 });
+      reset({ doctorId: defaultDoctorId ?? "", startsAt: defaultStartsAt?.slice(0, 16) ?? "", durationMinutes: 30, appointmentTypeId: "" });
     }
   }, [optionsLoaded, appointment, defaultStartsAt, defaultDoctorId, reset]);
 
@@ -109,16 +127,18 @@ export function AppointmentFormContent() {
   }, [availabilityProblem, getFieldState, trigger]);
 
   const onSubmit = async (data: AppointmentFormData) => {
+    const appointmentTypeId = data.appointmentTypeId || null;
     try {
       if (isEdit) {
         await rescheduleAppointment(appointment!.id, {
           startsAt: data.startsAt,
           durationMinutes: data.durationMinutes,
           notes: data.notes,
+          appointmentTypeId,
         });
         toast.success("Appointment rescheduled.");
       } else {
-        await createAppointment(data);
+        await createAppointment({ ...data, appointmentTypeId });
         toast.success("Appointment created.");
       }
       onSaved();
@@ -179,6 +199,21 @@ export function AppointmentFormContent() {
           </select>
           {errors.doctorId && <p className="text-xs text-destructive">{errors.doctorId.message}</p>}
         </div>
+
+        {typeOptions.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="appointment-type">{t("appointments.type")}</Label>
+            <select
+              id="appointment-type"
+              className="border rounded px-3 py-2 text-sm bg-background"
+              {...register("appointmentTypeId", { onChange: (e) => fillDuration(e.target.value) })}
+              disabled={isDetail}
+            >
+              <option value="">{t("appointments.noType")}</option>
+              {typeOptions.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+            </select>
+          </div>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <Label>{t("appointments.startsAt")}</Label>
