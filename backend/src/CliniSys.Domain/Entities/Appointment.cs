@@ -21,6 +21,8 @@ public class Appointment
     public AppointmentType? AppointmentType { get; set; }
     /// <summary>UTC date and time the appointment starts.</summary>
     public DateTime StartsAt { get; set; }
+    /// <summary>UTC instant when the current start time was set.</summary>
+    public DateTime ScheduledAt { get; set; }
     /// <summary>Duration in minutes.</summary>
     public int DurationMinutes { get; set; }
     /// <summary>Current lifecycle status.</summary>

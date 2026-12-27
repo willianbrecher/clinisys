@@ -1,4 +1,5 @@
 using CliniSys.Application.Commands.ClinicSettings.UpdateClinicSettings;
+using CliniSys.Application.Common.Interfaces;
 using CliniSys.Application.Common.Interfaces.Repositories;
 using CliniSys.Application.Tests.TestSupport;
 using FluentAssertions;
@@ -17,7 +18,7 @@ public class UpdateClinicSettingsCommandHandlerTests
         settings.TimeZoneId = "America/Manaus";
         var repo = Substitute.For<IClinicSettingsRepository>();
         repo.GetSingletonAsync(Arg.Any<CancellationToken>()).Returns(settings);
-        var sut = new UpdateClinicSettingsCommandHandler(repo);
+        var sut = new UpdateClinicSettingsCommandHandler(repo, Substitute.For<IEmailSender>());
 
         await sut.Handle(
             new UpdateClinicSettingsCommand("09:00", "17:00", "1,2", null, requested), CancellationToken.None);

@@ -33,7 +33,7 @@ public class GetPatientByIdQueryHandlerTests
 
         result.Should().Be(new PatientModel(
             patient.Id, patient.FullName, patient.DateOfBirth, patient.Phone, patient.Email,
-            patient.Notes, true, plan.Id, "Unimed", "12345"));
+            patient.Notes, true, plan.Id, "Unimed", "12345", true));
     }
 
     [Test]

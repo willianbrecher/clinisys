@@ -15,4 +15,16 @@ public class ClinicSettings
     public string? LogoBase64 { get; set; }
     /// <summary>IANA time zone the clinic operates in.</summary>
     public string TimeZoneId { get; set; } = "America/Sao_Paulo";
+    /// <summary>Clinic name shown to patients. Empty when not set.</summary>
+    public string Name { get; set; } = string.Empty;
+    /// <summary>Clinic address shown to patients. Empty when not set.</summary>
+    public string Address { get; set; } = string.Empty;
+    /// <summary>Clinic phone shown to patients. Empty when not set.</summary>
+    public string Phone { get; set; } = string.Empty;
+    /// <summary>Whether patients are emailed before their appointments.</summary>
+    public bool RemindersEnabled { get; set; }
+    /// <summary>Hours before the appointment when the reminder is due.</summary>
+    public int ReminderHoursBefore { get; set; } = 24;
+    /// <summary>Language of the reminders: en-US, pt-BR or es-ES.</summary>
+    public string ReminderLanguage { get; set; } = "pt-BR";
 }

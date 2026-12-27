@@ -23,7 +23,8 @@ public class CreatePatientCommandHandler : ICommandHandler<CreatePatientCommand,
             Id = Guid.NewGuid(), FullName = request.FullName,
             DateOfBirth = request.DateOfBirth, Phone = request.Phone,
             Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email, Notes = request.Notes,
-            HealthPlanId = request.HealthPlanId, HealthPlanNumber = request.HealthPlanNumber
+            HealthPlanId = request.HealthPlanId, HealthPlanNumber = request.HealthPlanNumber,
+            ReceivesReminders = request.ReceivesReminders ?? true
         };
         await _repo.AddAsync(patient, cancellationToken);
         await _repo.SaveChangesAsync(cancellationToken);

@@ -21,6 +21,8 @@ public class Patient
     public HealthPlan? HealthPlan { get; set; }
     /// <summary>Optional patient's own membership/card number under the linked plan.</summary>
     public string? HealthPlanNumber { get; set; }
+    /// <summary>False when the patient asked not to be reminded of appointments.</summary>
+    public bool ReceivesReminders { get; set; } = true;
     /// <summary>False when soft-deleted.</summary>
     public bool IsActive { get; set; } = true;
 }

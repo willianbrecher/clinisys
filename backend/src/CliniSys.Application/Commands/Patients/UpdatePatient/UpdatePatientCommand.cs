@@ -12,6 +12,7 @@ namespace CliniSys.Application.Commands.Patients.UpdatePatient;
 /// <param name="Notes">Updated optional notes.</param>
 /// <param name="HealthPlanId">Updated optional linked health plan.</param>
 /// <param name="HealthPlanNumber">Updated optional membership/card number under the linked plan.</param>
+/// <param name="ReceivesReminders">Whether to email appointment reminders, or <see langword="null"/> to keep the current choice.</param>
 public record UpdatePatientCommand(Guid Id, string FullName, DateOnly DateOfBirth,
     string Phone, string? Email, string? Notes,
-    Guid? HealthPlanId, string? HealthPlanNumber) : ICommand<Unit>;
+    Guid? HealthPlanId, string? HealthPlanNumber, bool? ReceivesReminders = null) : ICommand<Unit>;

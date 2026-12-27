@@ -28,6 +28,7 @@ public class UpdatePatientCommandHandler : ICommandHandler<UpdatePatientCommand,
         patient.Notes       = request.Notes;
         patient.HealthPlanId     = request.HealthPlanId;
         patient.HealthPlanNumber = request.HealthPlanNumber;
+        patient.ReceivesReminders = request.ReceivesReminders ?? patient.ReceivesReminders;
         _repo.Update(patient);
         await _repo.SaveChangesAsync(cancellationToken);
         return Unit.Value;

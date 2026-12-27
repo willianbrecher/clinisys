@@ -1,6 +1,7 @@
 using CliniSys.Application.Common.Interfaces;
 using CliniSys.Application.Common.Interfaces.Repositories;
 using CliniSys.Domain.Entities;
+using CliniSys.Infrastructure.Email;
 using CliniSys.Infrastructure.Identity;
 using CliniSys.Infrastructure.Localization;
 using CliniSys.Infrastructure.Persistence;
@@ -80,6 +81,8 @@ public static class DependencyInjection
         services.AddScoped<IClinicSettingsRepository, ClinicSettingsRepository>();
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<IMessageLocalizer, MessageLocalizer>();
+        services.AddSingleton(EmailOptions.Read(configuration));
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
 
         services.AddScoped<IDataSeeder, AdminUserSeeder>();
         services.AddScoped<DatabaseSeeder>();

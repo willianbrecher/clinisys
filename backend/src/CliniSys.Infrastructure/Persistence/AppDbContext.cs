@@ -39,6 +39,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
             e.HasKey(p => p.Id);
             e.HasOne(p => p.HealthPlan).WithMany()
              .HasForeignKey(p => p.HealthPlanId).OnDelete(DeleteBehavior.Restrict);
+            // Without the sentinel, EF Core takes false as "not set" and the database stores true.
+            e.Property(p => p.ReceivesReminders).HasDefaultValue(true).HasSentinel(true);
         });
 
         // Npgsql rejects DateTime.Kind != Utc for "timestamp with time zone" columns; incoming
@@ -60,6 +62,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
 
             e.Property(a => a.StartsAt).HasConversion(utcKind);
             e.Property(a => a.CreatedAt).HasConversion(utcKind);
+            e.Property(a => a.ScheduledAt).HasConversion(utcKind);
         });
 
         builder.Entity<AppointmentType>(e =>
@@ -92,6 +95,11 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
         {
             e.HasKey(s => s.Id);
             e.Property(s => s.TimeZoneId).HasMaxLength(100).HasDefaultValue("America/Sao_Paulo");
+            e.Property(s => s.Name).HasMaxLength(200);
+            e.Property(s => s.Address).HasMaxLength(300);
+            e.Property(s => s.Phone).HasMaxLength(30);
+            e.Property(s => s.ReminderHoursBefore).HasDefaultValue(24);
+            e.Property(s => s.ReminderLanguage).HasMaxLength(10).HasDefaultValue("pt-BR");
         });
     }
 }

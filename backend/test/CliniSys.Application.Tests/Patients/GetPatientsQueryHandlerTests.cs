@@ -34,7 +34,7 @@ public class GetPatientsQueryHandlerTests
 
         result.Items.Should().Equal(new PatientModel(
             item.Id, item.FullName, item.DateOfBirth, item.Phone, item.Email, item.Notes, true,
-            plan.Id, "Unimed", "12345"));
+            plan.Id, "Unimed", "12345", true));
         result.Page.Should().Be(2);
         result.PageSize.Should().Be(100);
         result.TotalCount.Should().Be(101);

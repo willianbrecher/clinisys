@@ -30,16 +30,16 @@ public static class Builders
     public static CreatePatientCommand CreatePatientCommand(
         string fullName = "Ana Lima", DateOnly? dateOfBirth = null, string phone = "+55 11 90000-0000",
         string? email = "ana@example.com", string? notes = null,
-        Guid? healthPlanId = null, string? healthPlanNumber = null) =>
+        Guid? healthPlanId = null, string? healthPlanNumber = null, bool? receivesReminders = null) =>
         new(fullName, dateOfBirth ?? new DateOnly(1990, 1, 1), phone, email, notes,
-            healthPlanId, healthPlanNumber);
+            healthPlanId, healthPlanNumber, receivesReminders);
 
     public static UpdatePatientCommand UpdatePatientCommand(
         Guid? id = null, string fullName = "Ana Lima", DateOnly? dateOfBirth = null,
         string phone = "+55 11 90000-0000", string? email = "ana@example.com", string? notes = null,
-        Guid? healthPlanId = null, string? healthPlanNumber = null) =>
+        Guid? healthPlanId = null, string? healthPlanNumber = null, bool? receivesReminders = null) =>
         new(id ?? Guid.NewGuid(), fullName, dateOfBirth ?? new DateOnly(1990, 1, 1), phone, email,
-            notes, healthPlanId, healthPlanNumber);
+            notes, healthPlanId, healthPlanNumber, receivesReminders);
 
     // Fully qualified: the CliniSys.Application.Tests.ClinicSettings test namespace shadows the
     // entity type here, the same clash the production handlers work around.
@@ -62,6 +62,7 @@ public static class Builders
             DoctorId = doctorId ?? Guid.NewGuid(),
             PatientId = patientId ?? Guid.NewGuid(),
             StartsAt = startsAt ?? FutureStart,
+            ScheduledAt = new DateTime(2099, 1, 1, 0, 0, 0, DateTimeKind.Utc),
             DurationMinutes = durationMinutes,
             Status = status,
         };

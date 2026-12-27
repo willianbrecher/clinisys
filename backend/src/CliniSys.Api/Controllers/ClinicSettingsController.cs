@@ -32,7 +32,8 @@ public class ClinicSettingsController : ControllerBase
     {
         await _mediator.Send(new UpdateClinicSettingsCommand(
             request.OpenTime, request.CloseTime, request.OpenDays, request.LogoBase64,
-            request.TimeZoneId), ct);
+            request.TimeZoneId, request.Name, request.Address, request.Phone,
+            request.RemindersEnabled, request.ReminderHoursBefore, request.ReminderLanguage), ct);
         return NoContent();
     }
 }
