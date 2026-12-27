@@ -1,7 +1,7 @@
 # CliniSys — Appointment Types Spec
 
 Date: 2026-12-27
-Status: Approved 2026-12-27 — not yet implemented
+Status: Shipped — PRs [#86](https://github.com/willianbrecher/clinisys/pull/86) (docs), [#87](https://github.com/willianbrecher/clinisys/pull/87) (backend) and [#88](https://github.com/willianbrecher/clinisys/pull/88) (frontend), all merged by 2026-12-27
 Plan: [2026-12-27-appointment-types.md](../plans/2026-12-27-appointment-types.md)
 Issue: [#69](https://github.com/willianbrecher/clinisys/issues/69)
 
@@ -75,7 +75,8 @@ appointments are unaffected. No types are created by default.
 | `PUT /{id}` | Admin | Replaces the name, duration, color and active flag, returns 204 |
 
 - The list isn't paginated, because a clinic has few types.
-- The active flag is part of `PUT`, so deactivating and reactivating need no extra endpoints.
+- The active flag is part of `PUT`, so deactivating and reactivating need no extra endpoints. It is
+  required there, so a request that leaves it out is rejected instead of deactivating the type.
 - Doctors can read the list because they can also filter their own appointments by type.
 - A repeated name returns 409, and an unknown ID returns 404. The name is checked in the handlers, so
   two simultaneous requests could still create a duplicate. It would be harmless and can be renamed.
@@ -118,11 +119,14 @@ appointments are unaffected. No types are created by default.
 - Events with a type get a stripe in its color on the left edge, separated from the background by a
   thin light line so it stays visible when both colors are similar.
 - The type's name is added to the event's text. This applies to the month, week and day views.
+- The name comes last, so narrow events often cut it off. Hovering over an event with a type shows its
+  full text.
 - Events without a type look as they do today. Time off from #68 is unaffected.
 
 ### 6.4 List
 
-- A **Type** column shows the color and the name, also on mobile cards.
+- A **Type** column shows the color and the name, also on mobile cards. The column and the filter are
+  hidden while the clinic has no types.
 - A type filter appears in the list view only, and includes inactive types so past appointments can be
   found. In the calendar, hiding other types would make booked times look free.
 - Changing the filter returns to page 1 and combines with the doctor filter.
@@ -149,9 +153,12 @@ that a Doctor or Staff user gets 403 when writing types.
 
 ## 8. Prerequisite: lost appointment notes
 
-Editing an existing appointment's notes loses the change, because the reschedule endpoint has no notes
-field ([#84](https://github.com/willianbrecher/clinisys/issues/84)). The fix changes the same request,
-command and handler as §5.3, so it should be merged before the backend work here starts.
+Editing an existing appointment's notes used to lose the change, because the reschedule endpoint had no
+notes field ([#84](https://github.com/willianbrecher/clinisys/issues/84)). The fix changed the same
+request, command and handler as §5.3, so it was merged first, in [#85](https://github.com/willianbrecher/clinisys/pull/85).
+
+The two fields behave differently when a reschedule request leaves them out: the notes are kept, but the
+type is removed.
 
 ## 9. Non-goals
 

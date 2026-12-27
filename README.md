@@ -13,6 +13,7 @@ CliniSys gives a clinic everything it needs to manage its day-to-day operations:
 - **Patient records** — register patients with personal details, date of birth, contact info, notes, and a linked health plan
 - **Health plans** — maintain a shared catalog of health/insurance plans and link each patient to one, with their membership number
 - **Doctor profiles** — link doctor accounts to their specialty, and set each one's weekly working hours and time off
+- **Appointment types** — define the kinds of visit the clinic offers, each with a default duration and a color, to speed up booking and tell them apart on the calendar
 - **Appointment scheduling** — book, reschedule, cancel, and track appointments on a day/week/month calendar view, with guardrails against past dates, out-of-hours slots, and times when the doctor isn't available
 - **User management** — create Staff and Doctor accounts, reset passwords, and deactivate users
 - **Clinic settings** — configure working hours, open days, time zone, and clinic logo
@@ -24,7 +25,7 @@ The system has three roles:
 
 | Role | Access |
 |---|---|
-| **Admin** | Full access — manages users, clinic settings, patients, doctors, health plans, and appointments |
+| **Admin** | Full access — manages users, clinic settings, appointment types, patients, doctors, health plans, and appointments |
 | **Staff** | Manages patients, health plans, doctors' availability, and appointments |
 | **Doctor** | Views their own appointment calendar, working hours, and time off |
 
@@ -164,6 +165,7 @@ clinisys/
         ├── auth/                     # Auth context and protected routes
         ├── features/                 # One folder per page/feature
         │   ├── appointments/
+        │   ├── appointmentTypes/
         │   ├── patients/
         │   ├── healthPlans/
         │   ├── doctors/
